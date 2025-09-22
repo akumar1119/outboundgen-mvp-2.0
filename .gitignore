@@ -1,0 +1,91 @@
+# Dependencies
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Production builds
+build/
+dist/
+
+# Environment variables
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# Logs
+logs/
+*.log
+
+# Runtime data
+pids/
+*.pid
+*.seed
+*.pid.lock
+
+# Coverage directory used by tools like istanbul
+coverage/
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Temporary files
+.tmp/
+.temp/
+
+# Vercel
+.vercel
+
+# Claude files
+.claude/
+.bmad-core/
+
+# History files
+.history/
+
+# Testing
+test-results/
+playwright-report/
+test-results/
+
+# Cache
+.cache/
+.parcel-cache/
+
+# Misc
+*.tgz
+*.tar.gz
+
+# Lock files (optional - remove if you want to commit lock files)
+# package-lock.json
+# pnpm-lock.yaml
+
+# Build artifacts
+*.tsbuildinfo
+
+# Documentation generated
+Outboundgen_Mass_Deployment_Analysis_and_Plan.txt
+CODEBASE_AUDIT_REPORT.md
+MEMORY_LEAK_FIX_REPORT.md
+timing_test_results.md
+
+# Debug files
+test-api.js
+test_timing_config.js
+server.js
