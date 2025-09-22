@@ -1,0 +1,384 @@
+/* src/components/ui/MultiSelectField.css */
+.multi-select-field {
+  margin-bottom: 1rem;
+  position: relative;
+}
+
+.field-label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+  color: #374151;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.field-label .required {
+  color: #ef4444;
+  margin-left: 0.125rem;
+}
+
+.options-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+  min-height: 2.5rem;
+}
+
+.checkbox-option {
+  display: flex;
+  align-items: center;
+  padding: 0.5rem;
+  border-radius: 0.375rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border: 1px solid #e5e7eb;
+  background-color: #ffffff;
+  position: relative;
+}
+
+.checkbox-option:hover:not(.disabled) {
+  background-color: #f3f4f6;
+  border-color: #d1d5db;
+}
+
+.checkbox-option.selected {
+  background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+  border-color: #3b82f6;
+  box-shadow: 0 2px 4px -1px rgba(59, 130, 246, 0.2);
+}
+
+.checkbox-option.selected:hover:not(.disabled) {
+  background: linear-gradient(135deg, #bfdbfe 0%, #93c5fd 100%);
+  border-color: #2563eb;
+  box-shadow: 0 4px 6px -1px rgba(59, 130, 246, 0.3);
+}
+
+.checkbox-option.disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.checkbox-option input[type="checkbox"] {
+  margin-right: 0.5rem;
+  width: 1rem;
+  height: 1rem;
+  border: 1px solid #d1d5db;
+  border-radius: 0.25rem;
+  cursor: pointer;
+  accent-color: #3b82f6;
+}
+
+.checkbox-option input[type="checkbox"]:focus {
+  outline: 2px solid #3b82f6;
+  outline-offset: 2px;
+}
+
+.checkbox-option input[type="checkbox"]:disabled {
+  cursor: not-allowed;
+}
+
+.checkbox-label {
+  font-size: 0.875rem;
+  color: #374151;
+  user-select: none;
+  flex: 1;
+}
+
+.checkbox-option.selected .checkbox-label {
+  color: #1e40af;
+  font-weight: 500;
+}
+
+.checkbox-option.custom-option {
+  background-color: #f0f9ff;
+  border-color: #0ea5e9;
+}
+
+.checkbox-option.custom-option.selected {
+  background-color: #e0f2fe;
+  border-color: #0284c7;
+}
+
+.remove-custom {
+  background: none;
+  border: none;
+  color: #ef4444;
+  font-size: 1rem;
+  font-weight: bold;
+  cursor: pointer;
+  padding: 0.125rem 0.25rem;
+  border-radius: 0.25rem;
+  margin-left: 0.25rem;
+  line-height: 1;
+  transition: background-color 0.2s ease;
+}
+
+.remove-custom:hover {
+  background-color: #fef2f2;
+}
+
+.remove-custom:focus {
+  outline: 2px solid #ef4444;
+  outline-offset: 2px;
+}
+
+.custom-input-section {
+  margin-top: 0.75rem;
+}
+
+.add-custom-btn {
+  padding: 0.5rem 1rem;
+  background-color: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.375rem;
+  cursor: pointer;
+  font-size: 0.875rem;
+  color: #475569;
+  transition: all 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.add-custom-btn:hover {
+  background-color: #f1f5f9;
+  border-color: #94a3b8;
+  color: #334155;
+}
+
+.add-custom-btn:focus {
+  outline: 2px solid #3b82f6;
+  outline-offset: 2px;
+}
+
+.custom-input-group {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  align-items: center;
+}
+
+.custom-input {
+  flex: 1;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #d1d5db;
+  border-radius: 0.375rem;
+  font-size: 0.875rem;
+  color: #374151;
+  background-color: #ffffff;
+  transition: all 0.2s ease;
+}
+
+.custom-input:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+}
+
+.custom-input::placeholder {
+  color: #9ca3af;
+}
+
+.add-btn, .cancel-btn {
+  padding: 0.5rem 1rem;
+  border: none;
+  border-radius: 0.375rem;
+  cursor: pointer;
+  font-size: 0.875rem;
+  font-weight: 500;
+  transition: all 0.2s ease;
+}
+
+.add-btn {
+  background-color: #3b82f6;
+  color: white;
+}
+
+.add-btn:hover:not(:disabled) {
+  background-color: #2563eb;
+}
+
+.add-btn:disabled {
+  background-color: #9ca3af;
+  cursor: not-allowed;
+}
+
+.add-btn:focus {
+  outline: 2px solid #1d4ed8;
+  outline-offset: 2px;
+}
+
+.cancel-btn {
+  background-color: #6b7280;
+  color: white;
+}
+
+.cancel-btn:hover {
+  background-color: #4b5563;
+}
+
+.cancel-btn:focus {
+  outline: 2px solid #374151;
+  outline-offset: 2px;
+}
+
+.error-message {
+  color: #dc2626;
+  font-size: 0.875rem;
+  margin-top: 0.25rem;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.error-message::before {
+  content: "⚠";
+  font-size: 1rem;
+}
+
+.helper-text {
+  color: #6b7280;
+  font-size: 0.75rem;
+  margin-top: 0.25rem;
+  line-height: 1.25rem;
+}
+
+/* Dark mode support */
+@media (prefers-color-scheme: dark) {
+  .field-label {
+    color: #f3f4f6;
+  }
+  
+  .checkbox-option {
+    border-color: #4b5563;
+    background-color: #374151;
+  }
+  
+  .checkbox-option:hover:not(.disabled) {
+    background-color: #4b5563;
+    border-color: #6b7280;
+  }
+  
+  .checkbox-option.selected {
+    background-color: #1e3a8a;
+    border-color: #3b82f6;
+  }
+  
+  .checkbox-option.selected:hover:not(.disabled) {
+    background-color: #1e40af;
+  }
+  
+  .checkbox-label {
+    color: #f3f4f6;
+  }
+  
+  .checkbox-option.selected .checkbox-label {
+    color: #bfdbfe;
+  }
+  
+  .add-custom-btn {
+    background-color: #374151;
+    border-color: #4b5563;
+    color: #d1d5db;
+  }
+  
+  .add-custom-btn:hover {
+    background-color: #4b5563;
+    border-color: #6b7280;
+    color: #f3f4f6;
+  }
+  
+  .custom-input {
+    background-color: #374151;
+    border-color: #4b5563;
+    color: #f3f4f6;
+  }
+  
+  .custom-input:focus {
+    border-color: #3b82f6;
+  }
+  
+  .custom-input::placeholder {
+    color: #9ca3af;
+  }
+  
+  .helper-text {
+    color: #9ca3af;
+  }
+}
+
+/* Responsive design */
+@media (max-width: 768px) {
+  .options-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .custom-input-group {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  
+  .add-btn, .cancel-btn {
+    width: 100%;
+  }
+}
+
+/* Accessibility improvements */
+.multi-select-field.disabled {
+  pointer-events: none;
+}
+
+.multi-select-field.disabled .checkbox-option {
+  cursor: not-allowed;
+}
+
+.multi-select-field.has-error .options-grid {
+  border: 1px solid #dc2626;
+  border-radius: 0.375rem;
+  padding: 0.25rem;
+}
+
+/* Loading state */
+.multi-select-field.loading {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+/* Focus styles for better keyboard navigation */
+.checkbox-option:focus-within {
+  outline: 2px solid #3b82f6;
+  outline-offset: 2px;
+  outline-style: solid;
+}
+
+/* High contrast mode support */
+@media (prefers-contrast: high) {
+  .checkbox-option {
+    border-width: 2px;
+  }
+  
+  .checkbox-option.selected {
+    border-width: 3px;
+  }
+  
+  .add-custom-btn {
+    border-width: 2px;
+  }
+  
+  .custom-input {
+    border-width: 2px;
+  }
+}
+
+/* Reduced motion support */
+@media (prefers-reduced-motion: reduce) {
+  .checkbox-option,
+  .add-custom-btn,
+  .custom-input,
+  .add-btn,
+  .cancel-btn {
+    transition: none;
+  }
+}

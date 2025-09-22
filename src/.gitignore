@@ -1,0 +1,26 @@
+# Dependencies
+Outboundgen_mvp2.0/node_modules/
+
+# Build outputs
+Outboundgen_mvp2.0/dist/
+Outboundgen_mvp2.0/build/
+Outboundgen_mvp2.0/.next/
+
+# Cache
+Outboundgen_mvp2.0/.cache/
+Outboundgen_mvp2.0/.tmp/
+Outboundgen_mvp2.0/.parcel-cache/
+
+# Environment
+Outboundgen_mvp2.0/.env
+Outboundgen_mvp2.0/.env.local
+Outboundgen_mvp2.0/.env.development
+Outboundgen_mvp2.0/.env.production
+
+# IDE
+Outboundgen_mvp2.0/.vscode/
+Outboundgen_mvp2.0/.idea/
+
+# OS
+Outboundgen_mvp2.0/.DS_Store
+Outboundgen_mvp2.0/Thumbs.db

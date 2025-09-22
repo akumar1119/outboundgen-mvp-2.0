@@ -1,0 +1,66 @@
+<!-- Research Criteria Section (Advanced) -->
+<div class="mb-12">
+    <div class="card rounded-2xl p-8">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="text-2xl font-semibold">Research Criteria (Advanced)</h3>
+            <button id="criteriaToggle" class="text-gray-400 hover:text-white transition-colors">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7-7"></path>
+                </svg>
+            </button>
+        </div>
+        
+        <div id="criteriaContent" style="display: none;">
+            <p class="text-gray-400 mb-4">Edit the key topics you want researched:</p>
+            <ul id="criteriaList" class="space-y-2 mb-6">
+                <li class="flex items-center gap-3">
+                    <input type="text" class="criteria-input input-field flex-1 px-4 py-2 rounded-lg text-white placeholder-gray-500 outline-none" value="What the company does">
+                    <button onclick="removeCriteria(this)" class="text-red-400 hover:text-red-300">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </li>
+                <li class="flex items-center gap-3">
+                    <input type="text" class="criteria-input input-field flex-1 px-4 py-2 rounded-lg text-white placeholder-gray-500 outline-none" value="Recent funding or product launches">
+                    <button onclick="removeCriteria(this)" class="text-red-400 hover:text-red-300">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </li>
+                <li class="flex items-center gap-3">
+                    <input type="text" class="criteria-input input-field flex-1 px-4 py-2 rounded-lg text-white placeholder-gray-500 outline-none" value="Their technology stack">
+                    <button onclick="removeCriteria(this)" class="text-red-400 hover:text-red-300">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </li>
+                <li class="flex items-center gap-3">
+                    <input type="text" class="criteria-input input-field flex-1 px-4 py-2 rounded-lg text-white placeholder-gray-500 outline-none" value="Pain points they might be facing">
+                    <button onclick="removeCriteria(this)" class="text-red-400 hover:text-red-300">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    </button>
+                </li>
+            </ul>
+            
+            <div class="flex justify-between">
+                <button onclick="addCriteria()" class="px-4 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg font-medium transition-colors">
+                    + Add Criterion
+                </button>
+                <div class="flex gap-3">
+                    <button onclick="resetCriteria()" class="px-4 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg font-medium transition-colors">
+                        Reset to Default
+                    </button>
+                    <button onclick="saveCriteria()" class="px-4 py-2 bg-gradient-to-r from-cyan-500 to-blue-600 rounded-lg font-medium text-white">
+                        Save Criteria
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

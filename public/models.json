@@ -1,0 +1,80 @@
+{
+  "availableModels": [
+    {
+      "value": "deepseek/deepseek-r1:free",
+      "name": "DeepSeek R1",
+      "description": "Best overall performance for both research and content"
+    },
+    {
+      "value": "perplexity/sonar",
+      "name": "Perplexity Sonar",
+      "description": "Web search enabled research model with real-time information access",
+      "plugins": [
+        {
+          "id": "web",
+          "engine": "native",
+          "max_results": 5
+        }
+      ]
+    },
+    {
+      "value": "openai/gpt-4o-mini:online",
+      "name": "GPT-4o Mini + Exa Search",
+      "description": "Cost-optimized research model ($0.00575/query) with Exa web search",
+      "plugins": [
+        {
+          "id": "web",
+          "engine": "exa",
+          "max_results": 5
+        }
+      ],
+      "costMetrics": {
+        "inputCostPer1kTokens": 0.00015,
+        "outputCostPer1kTokens": 0.0006,
+        "searchCostPerRequest": 0.004,
+        "estimatedCostPerQuery": 0.00575
+      }
+    },
+    {
+      "value": "qwen/qwen3-235b-a22b:free",
+      "name": "Qwen3 235B A22B",
+      "description": "Specialized for creative content generation"
+    },
+    {
+      "value": "meta-llama/llama-3.3-70b-instruct:free",
+      "name": "LLaMA 3.3 70B",
+      "description": "Fast, reliable backup option"
+    },
+    {
+      "value": "deepseek/deepseek-chat-v3.1:free",
+      "name": "DeepSeek Chat V3.1",
+      "description": "Alternative reasoning approach"
+    }
+  ],
+  "defaults": {
+    "research": "openai/gpt-4o-mini:online",
+    "quickResearch": "openai/gpt-4o-mini:online",
+    "content": "deepseek/deepseek-chat-v3.1:free",
+    "costOptimizedResearch": "openai/gpt-4o-mini:online"
+  },
+  "pluginConfigs": {
+    "perplexity/sonar": {
+      "plugins": [
+        {
+          "id": "web",
+          "engine": "native",
+          "max_results": 5
+        }
+      ]
+    },
+    "openai/gpt-4o-mini:online": {
+      "plugins": [
+        {
+          "id": "web",
+          "engine": "exa",
+          "max_results": 5
+        }
+      ]
+    }
+  }
+}

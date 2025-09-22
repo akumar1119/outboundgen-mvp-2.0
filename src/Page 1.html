@@ -1,0 +1,56 @@
+<!-- Research Summary (Initially Hidden) -->
+<div id="researchSection" class="mb-12" style="display: none;">
+    <div class="card rounded-2xl p-8 mb-8">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="text-2xl font-semibold">Company Research</h3>
+            <div class="flex gap-2">
+                <button class="text-gray-400 hover:text-white transition-colors">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path>
+                    </svg>
+                </button>
+                <button id="refreshResearch" class="text-gray-400 hover:text-white transition-colors" style="display: none;">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 014.586 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2A15.003 15.003 0 014.586-9H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+        <div class="text-gray-300 space-y-4">
+            <p><strong>Overview:</strong> TechCorp is a mid-market SaaS company providing supply chain management solutions to manufacturing companies across North America.</p>
+            <p><strong>Industry:</strong> Supply Chain Technology</p>
+            <p><strong>Revenue:</strong> ~$500M annually</p>
+            <p><strong>Headcount:</strong> 800-1000 employees</p>
+            <p><strong>Key Challenges:</strong> Manual EDI processes, integration complexity, data visibility gaps</p>
+        </div>
+    </div>
+    
+    <!-- Editable Research Field -->
+    <div id="editableResearch" class="mb-8" style="display: none;">
+        <div class="card rounded-2xl p-8">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-2xl font-semibold">Edit Research</h3>
+                <div class="flex gap-2">
+                    <button class="text-gray-400 hover:text-white transition-colors">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+            <textarea 
+                id="researchTextarea"
+                class="input-field w-full h-64 px-4 py-3 rounded-xl text-white placeholder-gray-500 outline-none resize-none"
+                placeholder="Edit the research summary..."
+            ></textarea>
+            <div class="flex justify-end mt-4 gap-3">
+                <button onclick="cancelEditResearch()" class="px-4 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg font-medium transition-colors">
+                    Cancel
+                </button>
+                <button onclick="saveResearch()" class="px-4 py-2 bg-gradient-to-r from-cyan-500 to-blue-600 rounded-lg font-medium text-white">
+                    Save Changes
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
