@@ -42,17 +42,22 @@ export const AuthProvider = ({ children }) => {
         },
         body: JSON.stringify({ email, password }),
       });
-      
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        return { success: false, message: errorData.message || 'Login failed' };
+      }
+
       const data = await response.json();
-      
-      if (data.success) {
+
+      if (data.token) {
         localStorage.setItem('outboundgen_token', data.token);
         localStorage.setItem('outboundgen_user', JSON.stringify(data.user));
         setCurrentUser(data.user);
         setIsAuthenticated(true);
         return { success: true };
       } else {
-        return { success: false, message: data.message || 'Login failed' };
+        return { success: false, message: 'Invalid response from server' };
       }
     } catch (error) {
       console.error('Login error:', error);
@@ -70,17 +75,22 @@ export const AuthProvider = ({ children }) => {
         },
         body: JSON.stringify(userData),
       });
-      
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        return { success: false, message: errorData.message || 'Signup failed' };
+      }
+
       const data = await response.json();
-      
-      if (data.success) {
+
+      if (data.token) {
         localStorage.setItem('outboundgen_token', data.token);
         localStorage.setItem('outboundgen_user', JSON.stringify(data.user));
         setCurrentUser(data.user);
         setIsAuthenticated(true);
         return { success: true };
       } else {
-        return { success: false, message: data.message || 'Signup failed' };
+        return { success: false, message: 'Invalid response from server' };
       }
     } catch (error) {
       console.error('Signup error:', error);
