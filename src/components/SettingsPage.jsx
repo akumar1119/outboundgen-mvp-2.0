@@ -58,7 +58,7 @@ const SettingsPage = ({
   const migrateLegacySettings = useUnifiedSettingsStore((state) => state.migrateLegacySettings);
 
   // Remove local state - use store directly to prevent sync issues
-  const [activeTab, setActiveTab] = useState('research');
+  // activeTab was defined but never used - removed dead code
 
   // Enhanced save preset functionality
   const [showSavePresetPopover, setShowSavePresetPopover] = useState(false);
@@ -672,3 +672,9 @@ const SettingsPage = ({
 
             </div>
           </div>
+      </div>
+    </div>
+  );
+};
+
+export default SettingsPage;

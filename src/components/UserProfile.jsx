@@ -29,9 +29,8 @@ const UserProfile = () => {
   }, [context.state.user, storeSettings.persona.name, storeSettings.persona.role, storeSettings.persona.company]);
 
   const handleSave = () => {
-    // Save to AppContext
-    context.updateUserPersona({
-      ...context.state.userPersona,
+    // Save to UnifiedSettingsStore
+    updatePersona({
       name: localProfile.name,
       role: localProfile.role,
       company: localProfile.company

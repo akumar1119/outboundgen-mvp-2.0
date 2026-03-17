@@ -71,11 +71,9 @@ const Sidebar = ({
   const [newResearchPresetName, setNewResearchPresetName] = useState('');
   const [newPersonaPresetName, setNewPersonaPresetName] = useState('');
   
-  // Use global research criteria state and actions
-  const { 
-    state: { researchCriteria, userPersona },
-    actions: { updateUserPersona, setResearchCriteria }
-  } = useAppContext();
+  // Use global state from AppContext for persona, use UnifiedSettingsStore for settings
+  const { userPersona, updateUserPersona, logout } = useAppContext();
+  const { settings, updateResearch, updatePersona, updateToneAndModels } = useUnifiedSettingsStore();
   
   useEffect(() => {
     // Set up mounted ref
@@ -156,10 +154,8 @@ const Sidebar = ({
       setLastUsedResearchPreset(null);
     }
     
-    const newCriteria = { ...researchCriteria, [field]: value };
-    setResearchCriteria(newCriteria); // FIXED: Use global setResearchCriteria
-    
-    console.log('Research criteria after change:', newCriteria);
+  const newCriteria = { ...researchCriteria, [field]: value };
+    updateResearch(newCriteria); // FIXED: Use UnifiedSettingsStore updateResearch
   };
   
   const handleSaveResearchPreset = () => {

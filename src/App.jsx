@@ -13,6 +13,7 @@ import { useSafeStore } from './hooks/useSafeSelector.js';
 import { config } from './config/index.js';
 import { isDummyModeEnabled, generateDummyResearch, generateDummyContent } from './utils/dummyData.js';
 import { AppProvider, useAppContext } from './context/AppContext.jsx';
+import { AppStateProvider } from './context/AppStateContext.jsx';
 import { ThemeProvider } from './context/ThemeContext.jsx';
 import { useUnifiedSettingsStore } from './stores/UnifiedSettingsStore.js';
 import FourFieldResearchCriteria from './components/FourFieldResearchCriteria.jsx';
@@ -299,20 +300,16 @@ const EmailCreationTool = () => {
   const {
     state: {
       userPersona,
-      models,
       researchCriteria,
-      personalInfo,
       currentPage,
       error
-    }, 
-    updateUserPersona, 
-    updateModels, 
-    logout, 
-    updateResearchCriteria, 
-    updatePersonalInfo, 
-    setGenerating, 
-    setError, 
-    setCurrentPage 
+    },
+    updateUserPersona,
+    logout,
+    updateResearchCriteria,
+    setGenerating,
+    setError,
+    setCurrentPage
   } = useAppContext();
 
   // Get unified settings store with safe selectors to prevent infinite loops
@@ -566,12 +563,6 @@ const EmailCreationTool = () => {
           updateUserPersona('company', personalInfo.company);
         }
 
-        // Update personal info context as well
-        updatePersonalInfo('name', personalInfo.name || '');
-        updatePersonalInfo('email', personalInfo.email || '');
-        updatePersonalInfo('role', personalInfo.role || '');
-        updatePersonalInfo('company', personalInfo.company || '');
-
         console.log('Updated AppContext with signup data');
 
         // Clear the stored info after successful capture to prevent repeats
@@ -580,7 +571,7 @@ const EmailCreationTool = () => {
         console.error('Error parsing stored personal info:', error);
       }
     }
-  }, [userPersona.name, userPersona.role, userPersona.company, updateUserPersona, updatePersonalInfo]);
+  }, [userPersona.name, userPersona.role, userPersona.company, updateUserPersona]);
   
   // Use context values directly - removed local state sync to prevent infinite re-render loop
   // This eliminates the circular dependency between context and local state
@@ -1369,7 +1360,6 @@ const EmailCreationTool = () => {
       console.log('User Persona:', userPersona);
       console.log('Research Criteria:', researchCriteria);
       console.log('Persona Criteria:', personaCriteria);
-      console.log('Personal Info:', personalInfo);
       console.log('=== End Persona Debug ===');
 
       setIsGenerating(true);
@@ -1435,7 +1425,7 @@ const EmailCreationTool = () => {
             if (useDummyData) {
               // Use dummy data for content generation
               console.log('🧪 Using dummy content generation for:', companyName);
-              const dummyContent = generateDummyContent(companyName, { ...personaCriteria, ...personalInfo }, 'email');
+              const dummyContent = generateDummyContent(companyName, personaCriteria, 'email');
               response = dummyContent.data;
             } else if (USE_OPTIMIZED_GENERATOR) {
               // Use transformed data for generation
@@ -1733,7 +1723,7 @@ const EmailCreationTool = () => {
             if (useDummyData) {
               // Use dummy data for cadence generation
               console.log('🧪 Using dummy cadence generation for:', companyName);
-              const dummyCadence = generateDummyContent(companyName, { ...personaCriteria, ...personalInfo }, 'cadence');
+              const dummyCadence = generateDummyContent(companyName, personaCriteria, 'cadence');
               cadenceContent = dummyCadence.data;
             } else if (USE_OPTIMIZED_GENERATOR) {
               // Use transformed data for cadence generation
@@ -2611,7 +2601,7 @@ const EmailCreationTool = () => {
       updateResearchCriteria('researchCriteria', newSettings.research.fields);
     }
     
-    // Update persona criteria if they changed  
+    // Update persona criteria if they changed
     if (newSettings.persona) {
       const newPersonaCriteria = {
         targetRoles: newSettings.persona.targetRoles || [],
@@ -2621,22 +2611,10 @@ const EmailCreationTool = () => {
       console.log('Updating persona criteria from settings:', newPersonaCriteria);
       updateUserPersona(newPersonaCriteria);
     }
-    
-    // Update content model if it changed
-    if (newSettings.toneAndModels) {
-      console.log('Updating models from settings:', newSettings.toneAndModels);
-    }
-    
-    // Update models if they changed
-    if (contentModel !== newSettings.toneAndModels.contentGenerationModel) {
-      updateModels('contentModel', newSettings.toneAndModels.contentGenerationModel);
-    }
-    
-    if (researchModel !== newSettings.toneAndModels.researchModel) {
-      updateModels('researchModel', newSettings.toneAndModels.researchModel);
-    }
-    
-  }, [userPersona, contentModel, researchModel, updateUserPersona, updateModels]);
+
+    // Models are now managed by UnifiedSettingsStore only, no sync needed to AppContext
+
+  }, [userPersona, updateUserPersona]);
   
   // History handlers - now using the research history hook with enhanced error handling
   const handleLoadResearchFromHistory = useCallback((historyItem) => {
@@ -3345,12 +3323,14 @@ const EmailCreationTool = () => {
 // App component that wraps EmailCreationTool with all providers
 const App = () => {
   return (
-    <AppProvider>
-      <ThemeProvider>
-          <EmailCreationTool />     
-          <Toaster />
-      </ThemeProvider>
-    </AppProvider>
+    <AppStateProvider>
+      <AppProvider>
+        <ThemeProvider>
+            <EmailCreationTool />
+            <Toaster />
+        </ThemeProvider>
+      </AppProvider>
+    </AppStateProvider>
   );
 };
 

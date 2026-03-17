@@ -1,14 +1,26 @@
-// src/context/AppContext.jsx (SIMPLIFIED ARCHITECTURE - Preserving All Features)
+// src/context/AppContext.jsx (SIMPLIFIED — State Management Consolidation Phase 1)
+//
+// REMOVED: models, features, validation, currentPage, isGenerating, currentSystem, isResearchLoading
+// KEPT: user, userPersona, researchCriteria, generatedContent, customResearch
+//
+// Changes made during Phase 1:
+// - Removed redundant state that exists in UnifiedSettingsStore
+// - Removed complex validation logic (moved to UnifiedSettingsStore)
+// - Removed localStorage logic for models (moved to UnifiedSettingsStore)
+// - Removed UI state that belongs in AppStateContext
+// - Simplified actions and reducer to only handle essential state
+//
+
 import React, { createContext, useContext, useReducer, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 
-// Simplified state structure - FLATTENED for better performance
+// Simplified state structure - Only essential state for this context
 const initialState = {
   // User authentication
   user: null,
   isAuthenticated: false,
-  
-  // User persona - Enhanced with all new features
+
+  // User persona - Core business data
   userPersona: {
     name: '',
     role: '',
@@ -22,8 +34,8 @@ const initialState = {
     decisionPriorities: [],
     valuePropositions: []
   },
-  
-  // Research criteria - Simplified but complete
+
+  // Research criteria - Core business data
   researchCriteria: {
     researchGoals: [],
     researchDepth: [],
@@ -31,19 +43,8 @@ const initialState = {
     geographicScope: [],
     industryFocus: []
   },
-  
-  // Personal info capture
-  personalInfo: {
-    name: '',
-    email: '',
-    company: '',
-    role: ''
-  },
-  
-  // Outbound generation state
-  currentPage: 'page1',
-  isGenerating: false,
-  error: null,
+
+  // Generated content - Core business data
   generatedContent: {
     versionA: {
       subject: '',
@@ -57,87 +58,50 @@ const initialState = {
       },
       qualityScore: 0,
       cadence: Array(7).fill({ subject: '', body: '', title: '', description: '' })
+    },
+    versionB: {
+      subject: '',
+      emailBody: '',
+      linkedin: '',
+      personalizationLevel: 'medium',
+      personalizationInsights: {
+        personalizationLevel: 'medium',
+        primaryTrigger: '',
+        industryFocus: ''
+      },
+      qualityScore: 0,
+      cadence: Array(7).fill({ subject: '', body: '', title: '', description: '' })
     }
   },
+
+  // Custom research state
   useCustomResearch: false,
-  customResearch: null,
-  
-  // Models and features
-  models: {
-    researchModel: null,
-    contentModel: null
-  },
-  features: {
-    advancedResearch: true,
-    personaBuilder: true,
-    cadenceGeneration: true,
-    analytics: true
-  },
-  
-  // UI state
-  currentSystem: 'new',
-  isResearchLoading: false,
-  researchError: null,
-  
-  // Validation state
-  validation: {
-    researchGoals: { isValid: true, message: '' },
-    researchDepth: { isValid: true, message: '' },
-    dataSources: { isValid: true, message: '' },
-    geographicScope: { isValid: true, message: '' },
-    industryFocus: { isValid: true, message: '' },
-    name: { isValid: true, message: '' },
-    role: { isValid: true, message: '' },
-    company: { isValid: true, message: '' },
-    targetRoles: { isValid: true, message: '' },
-    decisionPriorities: { isValid: true, message: '' },
-    valuePropositions: { isValid: true, message: '' }
-  }
+  customResearch: null
 };
 
-// Simplified action types
+// Simplified action types - Only essential actions
 const actionTypes = {
   // User actions
   SET_USER: 'SET_USER',
   LOGOUT: 'LOGOUT',
-  
+
   // User persona actions
   UPDATE_USER_PERSONA: 'UPDATE_USER_PERSONA',
   RESET_USER_PERSONA: 'RESET_USER_PERSONA',
-  
+
   // Research criteria actions
   UPDATE_RESEARCH_CRITERIA: 'UPDATE_RESEARCH_CRITERIA',
   RESET_RESEARCH_CRITERIA: 'RESET_RESEARCH_CRITERIA',
-  
-  // Personal info actions
-  UPDATE_PERSONAL_INFO: 'UPDATE_PERSONAL_INFO',
-  RESET_PERSONAL_INFO: 'RESET_PERSONAL_INFO',
-  
-  // Outbound generation actions
-  SET_CURRENT_PAGE: 'SET_CURRENT_PAGE',
-  SET_GENERATING: 'SET_GENERATING',
-  SET_ERROR: 'SET_ERROR',
-  CLEAR_ERROR: 'CLEAR_ERROR',
+
+  // Generated content actions
   UPDATE_GENERATED_CONTENT: 'UPDATE_GENERATED_CONTENT',
+
+  // Custom research actions
   SET_USE_CUSTOM_RESEARCH: 'SET_USE_CUSTOM_RESEARCH',
-  SET_CUSTOM_RESEARCH: 'SET_CUSTOM_RESEARCH',
-  
-  // Model and feature actions
-  UPDATE_MODELS: 'UPDATE_MODELS',
-  UPDATE_FEATURES: 'UPDATE_FEATURES',
-  
-  // System actions
-  SET_CURRENT_SYSTEM: 'SET_CURRENT_SYSTEM',
-  SET_RESEARCH_LOADING: 'SET_RESEARCH_LOADING',
-  SET_RESEARCH_ERROR: 'SET_RESEARCH_ERROR',
-  CLEAR_RESEARCH_ERROR: 'CLEAR_RESEARCH_ERROR',
-  
-  // Validation actions
-  UPDATE_VALIDATION: 'UPDATE_VALIDATION',
-  RESET_VALIDATION: 'RESET_VALIDATION'
+  SET_CUSTOM_RESEARCH: 'SET_CUSTOM_RESEARCH'
 };
 
-// Simplified reducer
+// Simplified reducer - Only handles essential state
 const appReducer = (state, action) => {
   switch (action.type) {
     case actionTypes.SET_USER:
@@ -146,14 +110,14 @@ const appReducer = (state, action) => {
         user: action.user,
         isAuthenticated: !!action.user
       };
-    
+
     case actionTypes.LOGOUT:
       return {
         ...initialState,
         user: null,
         isAuthenticated: false
       };
-    
+
     case actionTypes.UPDATE_USER_PERSONA:
       return {
         ...state,
@@ -162,13 +126,13 @@ const appReducer = (state, action) => {
           [action.field]: action.value
         }
       };
-    
+
     case actionTypes.RESET_USER_PERSONA:
       return {
         ...state,
         userPersona: initialState.userPersona
       };
-    
+
     case actionTypes.UPDATE_RESEARCH_CRITERIA:
       return {
         ...state,
@@ -177,52 +141,13 @@ const appReducer = (state, action) => {
           [action.field]: action.value
         }
       };
-    
+
     case actionTypes.RESET_RESEARCH_CRITERIA:
       return {
         ...state,
         researchCriteria: initialState.researchCriteria
       };
-    
-    case actionTypes.UPDATE_PERSONAL_INFO:
-      return {
-        ...state,
-        personalInfo: {
-          ...state.personalInfo,
-          [action.field]: action.value
-        }
-      };
-    
-    case actionTypes.RESET_PERSONAL_INFO:
-      return {
-        ...state,
-        personalInfo: initialState.personalInfo
-      };
-    
-    case actionTypes.SET_CURRENT_PAGE:
-      return {
-        ...state,
-        currentPage: action.page
-      };
-    
-    case actionTypes.SET_GENERATING:
-      return {
-        ...state,
-        isGenerating: action.isGenerating
-      };
-    
-    case actionTypes.SET_ERROR:
-      return {
-        ...state,
-        error: action.error
-      };
-    
-    case actionTypes.CLEAR_ERROR:
-      return {
-        ...state,
-        error: null
-      };
-    
+
     case actionTypes.UPDATE_GENERATED_CONTENT:
       return {
         ...state,
@@ -234,86 +159,19 @@ const appReducer = (state, action) => {
           }
         }
       };
-    
+
     case actionTypes.SET_USE_CUSTOM_RESEARCH:
       return {
         ...state,
         useCustomResearch: action.useCustomResearch
       };
-    
+
     case actionTypes.SET_CUSTOM_RESEARCH:
       return {
         ...state,
         customResearch: action.customResearch
       };
-    
-    case actionTypes.UPDATE_MODELS:
-      // Save to localStorage for persistence
-      if (action.field === 'researchModel') {
-        localStorage.setItem('researchModel', action.value);
-      } else if (action.field === 'contentModel') {
-        localStorage.setItem('contentModel', action.value);
-      }
-      
-      return {
-        ...state,
-        models: {
-          ...state.models,
-          [action.field]: action.value
-        }
-      };
-    
-    case actionTypes.UPDATE_FEATURES:
-      return {
-        ...state,
-        features: {
-          ...state.features,
-          [action.feature]: action.enabled
-        }
-      };
-    
-    case actionTypes.SET_CURRENT_SYSTEM:
-      return {
-        ...state,
-        currentSystem: action.system
-      };
-    
-    case actionTypes.SET_RESEARCH_LOADING:
-      return {
-        ...state,
-        isResearchLoading: action.isLoading
-      };
-    
-    case actionTypes.SET_RESEARCH_ERROR:
-      return {
-        ...state,
-        researchError: action.error
-      };
-    
-    case actionTypes.CLEAR_RESEARCH_ERROR:
-      return {
-        ...state,
-        researchError: null
-      };
-    
-    case actionTypes.UPDATE_VALIDATION:
-      return {
-        ...state,
-        validation: {
-          ...state.validation,
-          [action.field]: {
-            isValid: action.isValid,
-            message: action.message
-          }
-        }
-      };
-    
-    case actionTypes.RESET_VALIDATION:
-      return {
-        ...state,
-        validation: initialState.validation
-      };
-    
+
     default:
       return state;
   }
@@ -355,39 +213,12 @@ export const AppProvider = ({ children }) => {
         });
       }
 
-      // Load models
-      const savedResearchModel = localStorage.getItem('researchModel');
-      const savedContentModel = localStorage.getItem('contentModel');
-      if (savedResearchModel) {
-        dispatch({ type: actionTypes.UPDATE_MODELS, field: 'researchModel', value: savedResearchModel });
+      // Load generated content
+      const savedContent = localStorage.getItem('generatedContent');
+      if (savedContent) {
+        const content = JSON.parse(savedContent);
+        dispatch({ type: actionTypes.UPDATE_GENERATED_CONTENT, version: 'versionA', content: content.versionA || {} });
       }
-      if (savedContentModel) {
-        dispatch({ type: actionTypes.UPDATE_MODELS, field: 'contentModel', value: savedContentModel });
-      }
-
-      // Load signup personal info if available (one-time migration)
-      const signupPersonalInfo = localStorage.getItem('userPersonalInfo');
-      if (signupPersonalInfo) {
-        try {
-          const personalInfo = JSON.parse(signupPersonalInfo);
-          // Update user persona with signup data
-          Object.entries(personalInfo).forEach(([field, value]) => {
-            if (['name', 'role', 'company'].includes(field)) {
-              dispatch({ type: actionTypes.UPDATE_USER_PERSONA, field, value });
-            }
-          });
-          // Also update personal info state
-          Object.entries(personalInfo).forEach(([field, value]) => {
-            if (['name', 'email', 'role', 'company'].includes(field)) {
-              dispatch({ type: actionTypes.UPDATE_PERSONAL_INFO, field, value });
-            }
-          });
-          console.log('Migrated signup personal info to AppContext:', personalInfo);
-        } catch (error) {
-          console.error('Error migrating signup personal info:', error);
-        }
-      }
-
     } catch (error) {
       console.error('Error loading saved state:', error);
     }
@@ -403,126 +234,33 @@ export const AppProvider = ({ children }) => {
     localStorage.setItem('researchCriteria', JSON.stringify(state.researchCriteria));
   }, [state.researchCriteria]);
 
-  // Auto-save models to localStorage
+  // Auto-save generated content to localStorage
   useEffect(() => {
-    localStorage.setItem('researchModel', state.models.researchModel);
-    localStorage.setItem('contentModel', state.models.contentModel);
-  }, [state.models]);
+    localStorage.setItem('generatedContent', JSON.stringify(state.generatedContent));
+  }, [state.generatedContent]);
 
-  // Context value - Simplified without complex hooks
+  // Context value - Simplified to only expose essential state and actions
   const contextValue = {
     state,
-    
+
     // User actions
     setUser: (user) => dispatch({ type: actionTypes.SET_USER, user }),
-    logout: () => {
-      dispatch({ type: actionTypes.LOGOUT });
-      localStorage.removeItem('user');
-      localStorage.removeItem('userToken');
-      navigate('/');
-    },
-    
+    logout: () => dispatch({ type: actionTypes.LOGOUT }),
+
     // User persona actions
     updateUserPersona: (field, value) => dispatch({ type: actionTypes.UPDATE_USER_PERSONA, field, value }),
     resetUserPersona: () => dispatch({ type: actionTypes.RESET_USER_PERSONA }),
-    
+
     // Research criteria actions
     updateResearchCriteria: (field, value) => dispatch({ type: actionTypes.UPDATE_RESEARCH_CRITERIA, field, value }),
     resetResearchCriteria: () => dispatch({ type: actionTypes.RESET_RESEARCH_CRITERIA }),
-    
-    // Personal info actions
-    updatePersonalInfo: (field, value) => dispatch({ type: actionTypes.UPDATE_PERSONAL_INFO, field, value }),
-    resetPersonalInfo: () => dispatch({ type: actionTypes.RESET_PERSONAL_INFO }),
-    
-    // Outbound generation actions
-    setCurrentPage: (page) => dispatch({ type: actionTypes.SET_CURRENT_PAGE, page }),
-    setGenerating: (isGenerating) => dispatch({ type: actionTypes.SET_GENERATING, isGenerating }),
-    setError: (error) => dispatch({ type: actionTypes.SET_ERROR, error }),
-    clearError: () => dispatch({ type: actionTypes.CLEAR_ERROR }),
+
+    // Generated content actions
     updateGeneratedContent: (version, content) => dispatch({ type: actionTypes.UPDATE_GENERATED_CONTENT, version, content }),
+
+    // Custom research actions
     setUseCustomResearch: (useCustomResearch) => dispatch({ type: actionTypes.SET_USE_CUSTOM_RESEARCH, useCustomResearch }),
-    setCustomResearch: (customResearch) => dispatch({ type: actionTypes.SET_CUSTOM_RESEARCH, customResearch }),
-    
-    // Model and feature actions
-    updateModels: (field, value) => dispatch({ type: actionTypes.UPDATE_MODELS, field, value }),
-    updateFeatures: (feature, enabled) => dispatch({ type: actionTypes.UPDATE_FEATURES, feature, enabled }),
-    
-    // System actions
-    setCurrentSystem: (system) => dispatch({ type: actionTypes.SET_CURRENT_SYSTEM, system }),
-    setResearchLoading: (isLoading) => dispatch({ type: actionTypes.SET_RESEARCH_LOADING, isLoading }),
-    setResearchError: (error) => dispatch({ type: actionTypes.SET_RESEARCH_ERROR, error }),
-    clearResearchError: () => dispatch({ type: actionTypes.CLEAR_RESEARCH_ERROR }),
-    
-    // Validation actions
-    updateValidation: (field, isValid, message) => dispatch({ type: actionTypes.UPDATE_VALIDATION, field, isValid, message }),
-    resetValidation: () => dispatch({ type: actionTypes.RESET_VALIDATION }),
-    
-    // Utility functions - Preserved from original
-    validateResearchCriteria: () => {
-      const { researchCriteria, userPersona } = state;
-      let isValid = true;
-      
-      // Validate research criteria
-      const researchFields = ['researchGoals', 'researchDepth', 'dataSources', 'geographicScope', 'industryFocus'];
-      researchFields.forEach(field => {
-        const value = researchCriteria[field] || [];
-        if (!Array.isArray(value) || value.length === 0) {
-          dispatch({ type: actionTypes.UPDATE_VALIDATION, field, isValid: false, message: `${field.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase())} is required` });
-          isValid = false;
-        } else {
-          dispatch({ type: actionTypes.UPDATE_VALIDATION, field, isValid: true, message: '' });
-        }
-      });
-      
-      // Validate persona fields
-      const personalFields = ['name', 'role', 'company'];
-      personalFields.forEach(field => {
-        const value = userPersona[field] || '';
-        if (!value || value.trim() === '') {
-          dispatch({ type: actionTypes.UPDATE_VALIDATION, field, isValid: false, message: `${field.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase())} is required` });
-          isValid = false;
-        } else {
-          dispatch({ type: actionTypes.UPDATE_VALIDATION, field, isValid: true, message: '' });
-        }
-      });
-      
-      // Validate persona array fields
-      const personaFields = ['targetRoles', 'decisionPriorities', 'valuePropositions'];
-      personaFields.forEach(field => {
-        const value = userPersona[field] || [];
-        if (!Array.isArray(value) || value.length === 0) {
-          dispatch({ type: actionTypes.UPDATE_VALIDATION, field, isValid: false, message: `${field.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase())} is required` });
-          isValid = false;
-        } else {
-          dispatch({ type: actionTypes.UPDATE_VALIDATION, field, isValid: true, message: '' });
-        }
-      });
-      
-      return isValid;
-    },
-    
-    formatForAPI: () => {
-      const { researchCriteria, userPersona, personalInfo } = state;
-      
-      if (state.currentSystem === 'new') {
-        return {
-          criteria: {
-            ...researchCriteria,
-            ...userPersona,
-            ...personalInfo
-          },
-          formattedPrompt: `Research ${userPersona.company} with focus on ${researchCriteria.industryFocus.join(', ')}. Target: ${userPersona.targetPersona}. Goals: ${researchCriteria.researchGoals.join(', ')}.`
-        };
-      } else {
-        return {
-          criteria: {
-            ...userPersona,
-            ...personalInfo
-          },
-          formattedPrompt: `Research ${userPersona.company} for ${userPersona.targetPersona}.`
-        };
-      }
-    }
+    setCustomResearch: (customResearch) => dispatch({ type: actionTypes.SET_CUSTOM_RESEARCH, customResearch })
   };
 
   return (
@@ -532,7 +270,7 @@ export const AppProvider = ({ children }) => {
   );
 };
 
-// Custom hook for using the context
+// Custom hook for using context
 export const useAppContext = () => {
   const context = useContext(AppContext);
   if (!context) {
