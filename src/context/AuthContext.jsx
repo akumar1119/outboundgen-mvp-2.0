@@ -19,22 +19,56 @@ export const AuthProvider = ({ children }) => {
   const [currentUser, setCurrentUser] = useState(null);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [loading, setLoading] = useState(true);
-  
-  // Check if user is logged in on app start
+
+  // TESTING BYPASS: Auto-authenticate on load for testing
+  // TODO: Remove this bypass before production deployment
   useEffect(() => {
     const token = localStorage.getItem('outboundgen_token');
     const user = localStorage.getItem('outboundgen_user');
-    
+
     if (token && user) {
       setCurrentUser(JSON.parse(user));
       setIsAuthenticated(true);
+    } else {
+      // Auto-create a mock user for testing
+      const mockUser = {
+        id: 'test-user',
+        email: 'test@example.com',
+        name: 'Test User',
+      };
+      const mockToken = 'test-bypass-token';
+
+      localStorage.setItem('outboundgen_token', mockToken);
+      localStorage.setItem('outboundgen_user', JSON.stringify(mockUser));
+      setCurrentUser(mockUser);
+      setIsAuthenticated(true);
+      console.log('🔓 Testing bypass: Auto-authenticated');
     }
     setLoading(false);
   }, []);
   
   const login = async (email, password) => {
     try {
-      // Make actual API call to your backend
+      // DEVELOPMENT BYPASS: Skip API call and accept any credentials
+      if (process.env.NODE_ENV === 'development') {
+        const mockUser = {
+          id: 'dev-user-1',
+          email: email || 'dev@example.com',
+          name: 'Developer User',
+        };
+
+        const mockToken = 'dev-bypass-token-' + Date.now();
+
+        localStorage.setItem('outboundgen_token', mockToken);
+        localStorage.setItem('outboundgen_user', JSON.stringify(mockUser));
+        setCurrentUser(mockUser);
+        setIsAuthenticated(true);
+
+        console.log('🔓 Development bypass: Logged in with any credentials');
+        return { success: true };
+      }
+
+      // Production: Make actual API call to your backend
       const response = await fetch(`${API_BASE_URL}/api/login`, {
         method: 'POST',
         headers: {
@@ -67,7 +101,27 @@ export const AuthProvider = ({ children }) => {
   
   const signup = async (userData) => {
     try {
-      // Make actual API call to your backend
+      // DEVELOPMENT BYPASS: Skip API call and accept any signup
+      if (process.env.NODE_ENV === 'development') {
+        const mockUser = {
+          id: 'dev-user-' + Date.now(),
+          email: userData.email || 'dev@example.com',
+          name: userData.name || 'Developer User',
+          company: userData.company || '',
+        };
+
+        const mockToken = 'dev-bypass-token-' + Date.now();
+
+        localStorage.setItem('outboundgen_token', mockToken);
+        localStorage.setItem('outboundgen_user', JSON.stringify(mockUser));
+        setCurrentUser(mockUser);
+        setIsAuthenticated(true);
+
+        console.log('🔓 Development bypass: Signed up with any credentials');
+        return { success: true };
+      }
+
+      // Production: Make actual API call to your backend
       const response = await fetch(`${API_BASE_URL}/api/signup`, {
         method: 'POST',
         headers: {

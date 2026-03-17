@@ -112,11 +112,11 @@ export const VALIDATION_RULES = {
   EMAIL_CTA_MIN_WORDS: 20,
   EMAIL_CTA_MAX_WORDS: 30
 };
-// Add the missing API endpoints - FIXED: Remove duplicate /api prefix
+// Add the missing API endpoints - FIXED: Proper backend routes
 export const API_ENDPOINTS = {
-  GENERATE: '/generate',
-  RESEARCH: '/research',  // Fixed: Removed duplicate /api prefix
-  SUMMARIZE: '/research/summary'  // Fixed: Removed duplicate /api prefix
+  GENERATE: '/api/generate',
+  RESEARCH: '/api/research',  // Fixed: Proper backend route
+  SUMMARIZE: '/api/research/summary'  // Fixed: Proper backend route
 };
 // Add token thresholds
 export const TOKEN_THRESHOLDS = {

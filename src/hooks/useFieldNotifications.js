@@ -8,7 +8,7 @@ import { useUnifiedSettingsStore } from '../stores/UnifiedSettingsStore.js';
  * Designed to guide first-time users to complete required settings
  */
 export const useFieldNotifications = () => {
-  const { getMissingFields, hasEmptyResearchFields, hasEmptyToneField } = useUnifiedSettingsStore();
+  const { getMissingFields, hasEmptyResearchFields, hasEmptyModelsField } = useUnifiedSettingsStore();
 
   /**
    * Show notification for missing fields when user attempts to generate content
@@ -27,13 +27,13 @@ export const useFieldNotifications = () => {
       description: missingFields.message,
       variant: "default",
       duration: 4000,
-      action: missingFields.type !== 'none' ? (
+      action: missingFields.type !== 'none' && (
         <div className="text-xs text-cyan-400 mt-1">
-          {missingFields.type === 'both' && "Configure both Research Criteria and Tone settings"}
-          {missingFields.type === 'tone' && "Select your preferred tone in Settings"}
+          {missingFields.type === 'both' && "Configure both Research Criteria and AI Models"}
+          {missingFields.type === 'models' && "Select your AI Models in Settings"}
           {missingFields.type === 'research' && "Set up your research criteria in Settings"}
         </div>
-      ) : undefined,
+      )
     });
 
     return true; // Missing fields found, notification shown
@@ -51,13 +51,13 @@ export const useFieldNotifications = () => {
       isReady,
       missingFields,
       hasEmptyResearch: hasEmptyResearchFields(),
-      hasEmptyTone: hasEmptyToneField()
+      hasEmptyModels: hasEmptyModelsField()
     };
-  }, [getMissingFields, hasEmptyResearchFields, hasEmptyToneField]);
+  }, [getMissingFields, hasEmptyResearchFields, hasEmptyModelsField]);
 
   /**
    * Show guidance notification for first-time users
-   * Only shows if both research and tone are empty (likely first-time user)
+   * Only shows if both research and AI models are empty (likely first-time user)
    */
   const showFirstTimeUserGuidance = useCallback(() => {
     const missingFields = getMissingFields();
@@ -65,7 +65,7 @@ export const useFieldNotifications = () => {
     if (missingFields.type === 'both') {
       toast({
         title: "Welcome! Let's Get You Set Up",
-        description: "To get started, you'll need to configure your research criteria and communication preferences.",
+        description: "To get started, you'll need to configure your research criteria and AI models.",
         variant: "default",
         duration: 6000,
         action: (
@@ -83,7 +83,7 @@ export const useFieldNotifications = () => {
     showFirstTimeUserGuidance,
     // Expose individual checks for components that need them
     hasEmptyResearchFields,
-    hasEmptyToneField,
+    hasEmptyModelsField,
     getMissingFields
   };
 };

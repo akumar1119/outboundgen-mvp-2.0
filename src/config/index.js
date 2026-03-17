@@ -36,9 +36,9 @@ const DEFAULT_TONE_INSTRUCTIONS = {
 };
 
 const DEFAULT_API_ENDPOINTS = {
-  GENERATE: '/generate',
-  RESEARCH: '/research',
-  SUMMARIZE: '/research/summary'
+  GENERATE: '/api/generate',
+  RESEARCH: '/api/research',
+  SUMMARIZE: '/api/research/summary'
 };
 
 class ConfigManager {

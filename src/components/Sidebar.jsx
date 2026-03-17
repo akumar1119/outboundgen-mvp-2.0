@@ -5,7 +5,6 @@ import React, { useState, useEffect, useRef } from 'react';
 import { X, Settings, User, Target, FileText, BarChart3, Users, Save, Trash2, Plus, ChevronDown, ChevronRight, Info, GripVertical, RefreshCw, Edit } from 'lucide-react';
 import { Button } from './ui/button.jsx';
 import { Separator } from './ui/separator.jsx';
-import ToneSelector from './ToneSelector.jsx';
 import PersonaEditor from './PersonaEditor.jsx';
 import ModelSelector from './ui/ModelSelector.jsx';
 import { useUnifiedPresets } from '../hooks/useUnifiedPresets.js';
@@ -21,25 +20,22 @@ const Sidebar = ({
   setIsResearchEditMode, 
   researchHistory, 
   loadResearchFromHistory, 
-  userPersona, 
-  updateUserPersona, 
-  tone, 
-  setTone, 
-  mode, 
-  setMode, 
-  researchModel, 
+  userPersona,
+  updateUserPersona,
+  mode,
+  setMode,
+  researchModel,
   setResearchModel,
   contentModel,
   setContentModel,
-  onResearch, 
-  onGenerate, 
-  isGenerating, 
+  onResearch,
+  onGenerate,
+  isGenerating,
   error
 }) => {
   const [expandedSections, setExpandedSections] = useState({
     researchCriteria: false,
-    persona: false,
-    toneStyle: false
+    persona: false
   });
   
   const [sidebarWidth, setSidebarWidth] = useState(320);
@@ -604,48 +600,9 @@ const Sidebar = ({
               </div>
             </div>
           </div>
-          
-          {/* Tone & Style Section */}
-          <div className="bg-[#1A1A1A] border border-white/10 rounded-lg overflow-hidden transition-all duration-300 hover:border-cyan-500/50">
-            <button 
-              onClick={() => toggleSection('toneStyle')}
-              className="flex items-center justify-between w-full p-2 text-left hover:bg-[#2A2A2A] transition-colors"
-            >
-              <div className="flex items-center">
-                <Settings className="w-4 h-4 mr-2" />
-                <h3 className="text-base font-semibold text-white">Tone & Style</h3>
-              </div>
-              {expandedSections.toneStyle ? (
-                <ChevronDown className="w-4 h-4 text-gray-400" />
-              ) : (
-                <ChevronRight className="w-4 h-4 text-gray-400" />
-              )}
-            </button>
-            
-            <div 
-              className={`overflow-hidden transition-all duration-300 ease-in-out ${
-                expandedSections.toneStyle ? 'max-h-screen' : 'max-h-0'
-              }`}
-            >
-              <div className="p-2">
-                <ToneSelector 
-                  selectedTone={tone}
-                  onChange={setTone}
-                />
-                
-                {/* Last used tone indicator */}
-                <div className="mt-3 p-2 bg-[#2A2A2A] rounded-lg">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs text-gray-400">Last used tone:</span>
-                    <span className="text-xs text-cyan-400 font-medium">{lastUsedTone}</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-          
+
           <Separator className="my-2" />
-          
+
           {/* Mode Selection */}
           <div className="bg-[#1A1A1A] border border-white/10 rounded-lg p-3 transition-all duration-300 hover:border-cyan-500/50">
             <h3 className="text-base font-semibold text-white mb-3">Mode Selection</h3>

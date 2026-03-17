@@ -50,17 +50,14 @@ export const generateContent = async (prompt, model = null, maxTokens = 1000, te
         temperature
       })
     });
-    
-    console.log('API Response received');
-    console.log('Response data:', JSON.stringify(response, null, 2));
-    
+
+    // Security: Response data NOT logged to prevent data exposure
+
     if (!response.content) {
       console.error('No content in response:', response);
       throw new Error('No content received from server');
     }
-    
-    console.log('Content received:', response.content.substring(0, 100) + '...');
-    
+
     return response.content;
   } catch (error) {
     console.error('=== OpenRouter Error ===');

@@ -37,42 +37,33 @@ const validatePersonalTab = (personaData) => {
 };
 
 /**
- * Simple validation for tone tab
+ * Simple validation for models
  */
-const validateToneTab = (toneAndModelsData) => {
-  return !!(toneAndModelsData.tone && toneAndModelsData.tone.trim());
-};
-
-/**
- * Simple validation for models tab
- */
-const validateModelsTab = (toneAndModelsData) => {
-  return !!(toneAndModelsData.researchModel && toneAndModelsData.researchModel.trim() &&
-           toneAndModelsData.contentGenerationModel && toneAndModelsData.contentGenerationModel.trim());
+const validateModels = (modelsData) => {
+  return !!(modelsData.researchModel && modelsData.researchModel.trim() &&
+           modelsData.contentGenerationModel && modelsData.contentGenerationModel.trim());
 };
 
 /**
  * Calculate tab completion status
+ * Simplified to only check research and models (no tabs anymore)
  */
 const calculateTabCompletion = (settings) => {
   const research = validateResearchTab(settings.research);
-  const personal = validatePersonalTab(settings.persona);
-  const tone = validateToneTab(settings.toneAndModels);
-  const models = validateModelsTab(settings.toneAndModels);
+  const models = validateModels(settings.toneAndModels);
 
   return {
     research,
-    personal,
-    tone: tone && models, // Combined tone & models tab
-    models: false // Not used in UI
+    personal: validatePersonalTab(settings.persona)
   };
 };
 
 /**
  * Check if all tabs are completed
+ * Simplified to check only research (no tabs anymore)
  */
 const areAllTabsCompleted = (tabCompletion) => {
-  return Object.values(tabCompletion).every(completed => completed);
+  return tabCompletion.research;
 };
 
 /**
@@ -93,18 +84,19 @@ const hasEmptyResearchFields = (researchData) => {
   });
 };
 
-const hasEmptyToneField = (toneAndModelsData) => {
-  return !toneAndModelsData.tone || !toneAndModelsData.tone.trim();
+const hasEmptyModelsField = (modelsData) => {
+  return !(modelsData.researchModel && modelsData.researchModel.trim() &&
+           modelsData.contentGenerationModel && modelsData.contentGenerationModel.trim());
 };
 
 const getMissingFields = (settings) => {
   const missingResearch = hasEmptyResearchFields(settings.research);
-  const missingTone = hasEmptyToneField(settings.toneAndModels);
+  const missingModels = hasEmptyModelsField(settings.toneAndModels);
 
-  if (missingResearch && missingTone) {
-    return { type: 'both', message: 'Set Research Criteria & Tone' };
-  } else if (missingTone) {
-    return { type: 'tone', message: 'Set Tone' };
+  if (missingResearch && missingModels) {
+    return { type: 'both', message: 'Set Research Criteria & AI Models' };
+  } else if (missingModels) {
+    return { type: 'models', message: 'Set AI Models' };
   } else if (missingResearch) {
     return { type: 'research', message: 'Set Research Criteria' };
   }
@@ -157,7 +149,6 @@ const initialSettings = {
     valuePropositions: []
   },
   toneAndModels: {
-    tone: '',
     researchModel: getModelDefaults().research,
     contentGenerationModel: getModelDefaults().content
   },
@@ -181,7 +172,6 @@ const migrateLegacyData = () => {
 
     if (savedTone || savedResearchModel || savedContentModel) {
       legacyData.toneAndModels = {
-        tone: savedTone || initialSettings.toneAndModels.tone,
         researchModel: savedResearchModel || modelDefaults.research,
         contentGenerationModel: savedContentModel || modelDefaults.content
       };
@@ -417,8 +407,8 @@ export const useUnifiedSettingsStore = create(
         return hasEmptyResearchFields(get().settings.research);
       },
 
-      hasEmptyToneField: () => {
-        return hasEmptyToneField(get().settings.toneAndModels);
+      hasEmptyModelsField: () => {
+        return hasEmptyModelsField(get().settings.toneAndModels);
       },
 
       getMissingFields: () => {

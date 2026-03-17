@@ -26,16 +26,11 @@ const getDefaultModel = () => {
 // Function to generate content using OpenRouter
 export const generateContent = async (prompt, model = null, maxTokens = 1000) => {
   const effectiveModel = model || getDefaultModel();
-  console.log('=== OpenRouter Request ===');
-  console.log('Model:', effectiveModel);
-  console.log('Max Tokens:', maxTokens);
-  console.log('Prompt length:', prompt.length);
-  console.log('Prompt preview:', prompt.substring(0, 100) + '...');
-  console.log('=== End Request ===');
+  // Security: Request details NOT logged to prevent data exposure
 
   // Get API key from environment variables
   const apiKey = process.env.OPENROUTER_API_KEY;
-  console.log('API key present:', !!apiKey);
+  // Security: API key presence NOT logged to prevent exposure
 
   if (!apiKey) {
     throw new Error('OpenRouter API key not configured');

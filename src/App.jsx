@@ -376,14 +376,7 @@ const EmailCreationTool = () => {
   const contentModel = config.getSafeModel(toneAndModels?.contentGenerationModel, 'content');
   
   // These are now available from the main context
-  const autoCapturePersonalInfo = useCallback((info) => {
-    // Simple implementation for auto-capture
-    console.log('Auto-capturing personal info:', info);
-  }, []);
-  
-    
-  // Get tone from context instead of local state (no fallback - must be explicitly set)
-  const tone = userPersona?.tone || '';
+  const tone = ''; // Tone removed - always empty string for backward compatibility
 
   // Data transformation function to use the simplified 4-field system
   const transformResearchDataForGeneration = useCallback(() => {
@@ -591,24 +584,6 @@ const EmailCreationTool = () => {
   
   // Use context values directly - removed local state sync to prevent infinite re-render loop
   // This eliminates the circular dependency between context and local state
-  const [researchErrors, setResearchErrors] = useState({});
-  const [personaErrors, setPersonaErrors] = useState({});
-  
-  // Handle research criteria changes - FIXED to prevent update loops
-  const handleResearchCriteriaChange = useCallback((newResearchCriteria) => {
-    // Only update if criteria actually changed
-    if (JSON.stringify(researchCriteria) !== JSON.stringify(newResearchCriteria)) {
-      updateResearchCriteria('researchCriteria', newResearchCriteria);
-    }
-  }, [researchCriteria, updateResearchCriteria]);
-  
-  // Handle persona criteria changes - FIXED to prevent update loops
-  const handlePersonaCriteriaChange = useCallback((newPersonaCriteria) => {
-    // Only update if criteria actually changed
-    if (JSON.stringify(personaCriteria) !== JSON.stringify(newPersonaCriteria)) {
-      updateUserPersona(newPersonaCriteria);
-    }
-  }, [personaCriteria, updateUserPersona]);
   
   // Validation is now handled by the 4-field research criteria system
   // The simplified system only requires the 4 essential fields
@@ -659,11 +634,11 @@ const EmailCreationTool = () => {
       company: userPersona.company
     },
     toneAndModels: {
-      tone: toneAndModels?.tone || userPersona.tone || '', // No fallback - must be explicitly set
+      tone: '', // Tone removed - keeping for backward compatibility
       contentGenerationModel: toneAndModels?.contentGenerationModel || contentModel,
       researchModel: toneAndModels?.researchModel || researchModel
     }
-  }), [userPersona.name, userPersona.role, userPersona.company, userPersona.tone, contentModel, researchModel, toneAndModels?.tone, toneAndModels?.contentGenerationModel, toneAndModels?.researchModel]);
+  }), [userPersona.name, userPersona.role, userPersona.company, contentModel, researchModel, toneAndModels?.contentGenerationModel, toneAndModels?.researchModel]);
   
   // Check if user has any saved settings or presets
   const hasAnySavedSettings = useCallback(() => {
@@ -2609,7 +2584,7 @@ const EmailCreationTool = () => {
       name: userPersona.name,
       role: userPersona.role,
       company: userPersona.company,
-      tone: userPersona.tone || '', // No fallback - must be explicitly set
+      tone: '', // Tone removed - always empty for backward compatibility
       targetRoles: userPersona.targetRoles || [],
       decisionPriorities: userPersona.decisionPriorities || [],
       valuePropositions: userPersona.valuePropositions || []
@@ -2619,7 +2594,7 @@ const EmailCreationTool = () => {
       name: newSettings.persona.name,
       role: newSettings.persona.role,
       company: newSettings.persona.company,
-      tone: newSettings.toneAndModels.tone,
+      tone: '', // Tone removed - always empty for backward compatibility
       targetRoles: newSettings.persona.targetRoles || [],
       decisionPriorities: newSettings.persona.decisionPriorities || [],
       valuePropositions: newSettings.persona.valuePropositions || []

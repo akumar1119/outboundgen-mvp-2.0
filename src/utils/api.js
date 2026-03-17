@@ -33,9 +33,7 @@ const apiCall = async (endpoint, options = {}) => {
     
     // Make the API call
     const response = await fetch(fullUrl, config);
-    
-    console.log(`Response status: ${response.status} ${response.statusText}`);
-    console.log('Response headers:', response.headers);
+    // Security: Response headers NOT logged to prevent data exposure
     if (!response.ok) {
       // Try to parse error response
       let errorMessage = 'An unexpected error occurred. Please try again.';
