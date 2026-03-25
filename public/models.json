@@ -1,14 +1,9 @@
 {
   "availableModels": [
     {
-      "value": "deepseek/deepseek-r1:free",
-      "name": "DeepSeek R1",
-      "description": "Best overall performance for both research and content"
-    },
-    {
       "value": "perplexity/sonar",
       "name": "Perplexity Sonar",
-      "description": "Web search enabled research model with real-time information access",
+      "description": "Best for research - native web search with real-time information access",
       "plugins": [
         {
           "id": "web",
@@ -18,44 +13,60 @@
       ]
     },
     {
-      "value": "openai/gpt-4o-mini:online",
-      "name": "GPT-4o Mini + Exa Search",
-      "description": "Cost-optimized research model ($0.00575/query) with Exa web search",
+      "value": "perplexity/sonar-pro",
+      "name": "Perplexity Sonar Pro",
+      "description": "Premium research model with enhanced reasoning and web search",
       "plugins": [
         {
           "id": "web",
-          "engine": "exa",
-          "max_results": 5
+          "engine": "native",
+          "max_results": 10
         }
-      ],
-      "costMetrics": {
-        "inputCostPer1kTokens": 0.00015,
-        "outputCostPer1kTokens": 0.0006,
-        "searchCostPerRequest": 0.004,
-        "estimatedCostPerQuery": 0.00575
-      }
+      ]
     },
     {
-      "value": "qwen/qwen3-235b-a22b:free",
-      "name": "Qwen3 235B A22B",
-      "description": "Specialized for creative content generation"
+      "value": "perplexity/sonar-deep-research",
+      "name": "Perplexity Sonar Deep Research",
+      "description": "Advanced research with deep web search capabilities",
+      "plugins": [
+        {
+          "id": "web",
+          "engine": "native",
+          "max_results": 15
+        }
+      ]
+    },
+    {
+      "value": "deepseek/deepseek-r1",
+      "name": "DeepSeek R1",
+      "description": "Reasoning-optimized model for complex content generation"
+    },
+    {
+      "value": "deepseek/deepseek-v3.2",
+      "name": "DeepSeek V3.2",
+      "description": "Latest DeepSeek with excellent reasoning capabilities"
     },
     {
       "value": "meta-llama/llama-3.3-70b-instruct:free",
-      "name": "LLaMA 3.3 70B",
-      "description": "Fast, reliable backup option"
+      "name": "LLaMA 3.3 70B (Free)",
+      "description": "Free tier option - reliable content generation"
     },
     {
-      "value": "deepseek/deepseek-chat-v3.1:free",
-      "name": "DeepSeek Chat V3.1",
-      "description": "Alternative reasoning approach"
+      "value": "qwen/qwen3-vl-235b-a22b-instruct",
+      "name": "Qwen3 VL 235B",
+      "description": "Large model for creative and multi-modal content"
+    },
+    {
+      "value": "anthropic/claude-sonnet-4.6",
+      "name": "Claude Sonnet 4.6",
+      "description": "Premium option with excellent writing quality"
     }
   ],
   "defaults": {
-    "research": "openai/gpt-4o-mini:online",
-    "quickResearch": "openai/gpt-4o-mini:online",
-    "content": "deepseek/deepseek-chat-v3.1:free",
-    "costOptimizedResearch": "openai/gpt-4o-mini:online"
+    "research": "perplexity/sonar",
+    "quickResearch": "perplexity/sonar",
+    "content": "deepseek/deepseek-r1",
+    "costOptimizedResearch": "perplexity/sonar"
   },
   "pluginConfigs": {
     "perplexity/sonar": {
@@ -67,12 +78,21 @@
         }
       ]
     },
-    "openai/gpt-4o-mini:online": {
+    "perplexity/sonar-pro": {
       "plugins": [
         {
           "id": "web",
-          "engine": "exa",
-          "max_results": 5
+          "engine": "native",
+          "max_results": 10
+        }
+      ]
+    },
+    "perplexity/sonar-deep-research": {
+      "plugins": [
+        {
+          "id": "web",
+          "engine": "native",
+          "max_results": 15
         }
       ]
     }

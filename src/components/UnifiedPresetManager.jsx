@@ -10,7 +10,7 @@ const UnifiedPresetManager = ({
   settings,
   setSettings, // Keep for backward compatibility but don't use
   updateTabCompletion,
-  autoLoadPresets = false  // DISABLED - No more auto-loading to prevent race conditions
+  // autoLoadPresets prop removed - auto-load now handled internally with session tracking
 }) => {
   // Use unified settings store for auto-load functionality
   const {
@@ -21,6 +21,9 @@ const UnifiedPresetManager = ({
 
   const [showSaveForm, setShowSaveForm] = useState(false);
   const [presetName, setPresetName] = useState('');
+
+  // Session tracking to prevent multiple auto-loads
+  const [hasLoadedPresetsThisSession, setHasLoadedPresetsThisSession] = useState(false);
 
   const {
     presets,
@@ -46,9 +49,36 @@ const UnifiedPresetManager = ({
     };
   }, []);
 
-  // AUTO-LOADING DISABLED - This was causing race conditions where user changes were overwritten
-  // Users can now manually load presets by clicking the Load button
-  // The auto-loading logic has been completely removed to prevent state conflicts
+  // Auto-load preset on component mount if not already loaded this session
+  useEffect(() => {
+    // Check if presets have already been loaded this session
+    const alreadyLoadedThisSession = sessionStorage.getItem('presetsLoadedThisSession') === 'true';
+
+    if (!alreadyLoadedThisSession && !hasLoadedPresetsThisSession) {
+      const lastUsedPresetId = localStorage.getItem('lastUsedPreset');
+
+      if (lastUsedPresetId) {
+        // Find the preset from available presets
+        const lastPreset = presets.find(p => p.id === lastUsedPresetId);
+
+        if (lastPreset) {
+          console.log('🔄 Auto-loading last used preset:', lastPreset.name);
+
+          // Load preset with isAutoLoad flag to skip toast notification
+          loadStorePreset(lastPreset)
+            .then(() => {
+              // Mark that presets have been loaded this session
+              setHasLoadedPresetsThisSession(true);
+              sessionStorage.setItem('presetsLoadedThisSession', 'true');
+              console.log('✅ Preset auto-loaded and session tracking updated');
+            })
+            .catch(error => {
+              console.error('❌ Failed to auto-load preset:', error);
+            });
+        }
+      }
+    }
+  }, [presets, hasLoadedPresetsThisSession, loadStorePreset]); // Dependencies for auto-load
 
   const handleLoadPreset = useCallback(async (preset, options = {}) => {
     try {
@@ -59,11 +89,6 @@ const UnifiedPresetManager = ({
       // Set last used preset
       setLastUsedPreset(preset.id);
       localStorage.setItem('lastUsedPreset', preset.id);
-
-      // Reset auto-load flag so it can trigger again on next app load
-      sessionStorage.removeItem('presetAutoLoaded');
-
-      // Session tracking is no longer needed - Zustand persist handles everything
 
       // Dispatch events for UI updates
       setTimeout(() => {

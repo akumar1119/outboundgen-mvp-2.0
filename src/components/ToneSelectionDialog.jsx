@@ -29,11 +29,12 @@ const ToneSelectionDialog = ({
     // Handle custom tone validation
     if (selectedTone === 'Custom') {
       if (customToneInput.trim().length < 10) {
-        // Fall back to default with warning
+        // Show warning and use default
+        console.warn('Custom tone input too short, falling back to Professional & Formal');
         finalTone = 'Professional & Formal';
       } else {
         // Use custom input as instruction
-        finalTone = customToneInput.trim();
+        finalTone = `Custom: ${customToneInput.trim()}`;
       }
     }
 
@@ -78,7 +79,7 @@ const ToneSelectionDialog = ({
   return (
     <div
       className="fixed inset-0 bg-black bg-opacity-50 z-[100] flex items-center justify-center"
-      onClick={onClose}
+      onClick={handleCancel}
       role="dialog"
       aria-modal="true"
       aria-labelledby="tone-dialog-title"
@@ -91,14 +92,14 @@ const ToneSelectionDialog = ({
         <div className="flex justify-between items-center mb-6">
           <div>
             <h2 id="tone-dialog-title" className="text-xl font-bold text-white flex items-center gap-2">
-              Select Tone for {generationMode}
+              Choose Your Outreach Tone
             </h2>
             <p className="text-gray-400 mt-1 text-sm">
-              Choose communication style for your generated content
+              Select a communication style with real email examples, or create your own custom tone
             </p>
           </div>
           <Button
-            onClick={onClose}
+            onClick={handleCancel}
             variant="ghost"
             className="text-gray-400 hover:bg-[#2A2A2A] hover:text-gray-300 rounded-lg p-1 transition-colors duration-300"
             aria-label="Close dialog"

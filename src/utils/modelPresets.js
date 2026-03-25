@@ -13,8 +13,8 @@ export const MODEL_PRESETS = {
     id: 'balanced',
     name: 'Balanced Performance',
     description: 'Best balance of cost and quality for everyday use',
-    research: 'openai/gpt-4o-mini:online',
-    content: 'deepseek/deepseek-chat-v3.1:free',
+    research: 'perplexity/sonar',
+    content: 'deepseek/deepseek-r1',
     icon: '⚖️',
     costIndicator: '$',
     performanceIndicator: '●●●○○'
@@ -33,7 +33,7 @@ export const MODEL_PRESETS = {
     id: 'economy',
     name: 'Cost Optimized',
     description: 'Most economical option for high-volume tasks',
-    research: 'openai/gpt-4o-mini:online',
+    research: 'perplexity/sonar',
     content: 'meta-llama/llama-3.3-70b-instruct:free',
     icon: '💰',
     costIndicator: '$',
@@ -151,8 +151,8 @@ export const LEGACY_MODEL_SELECTION = {
 
   // Fallback models for when no preset is selected
   fallbackModels: {
-    research: 'openai/gpt-4o-mini:online',
-    content: 'deepseek/deepseek-chat-v3.1:free'
+    research: 'perplexity/sonar',
+    content: 'deepseek/deepseek-r1'
   }
 };
 

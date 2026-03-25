@@ -6,21 +6,21 @@ const getDefaultModels = () => {
     // Try to load from models.json configuration with consistent fallbacks
     if (typeof window !== 'undefined' && window.defaultModels) {
       return {
-        CONTENT_GENERATION: window.defaultModels.content || 'deepseek/deepseek-chat-v3.1:free',
-        RESEARCH: window.defaultModels.research || 'openai/gpt-4o-mini:online',
-        QUICK_RESEARCH: window.defaultModels.quickResearch || 'openai/gpt-4o-mini:online'
+        CONTENT_GENERATION: window.defaultModels.content || 'deepseek/deepseek-r1',
+        RESEARCH: window.defaultModels.research || 'perplexity/sonar',
+        QUICK_RESEARCH: window.defaultModels.quickResearch || 'perplexity/sonar'
       };
     }
     return {
-      CONTENT_GENERATION: 'deepseek/deepseek-chat-v3.1:free',
-      RESEARCH: 'openai/gpt-4o-mini:online',
-      QUICK_RESEARCH: 'openai/gpt-4o-mini:online'
+      CONTENT_GENERATION: 'deepseek/deepseek-r1',
+      RESEARCH: 'perplexity/sonar',
+      QUICK_RESEARCH: 'perplexity/sonar'
     };
   } catch (error) {
     return {
-      CONTENT_GENERATION: 'deepseek/deepseek-chat-v3.1:free',
-      RESEARCH: 'openai/gpt-4o-mini:online',
-      QUICK_RESEARCH: 'openai/gpt-4o-mini:online'
+      CONTENT_GENERATION: 'deepseek/deepseek-r1',
+      RESEARCH: 'perplexity/sonar',
+      QUICK_RESEARCH: 'perplexity/sonar'
     };
   }
 };

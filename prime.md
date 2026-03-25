@@ -32,11 +32,11 @@ npm run lint         # Run ESLint
 This project uses optimized Claude Code configuration with lazy-loading for maximum efficiency:
 
 ### Project-Specific Configuration
-**Location**: `.claude/rules/` - Modular, lazy-loaded structure
+**Location**: `docs/rules/` - Modular, lazy-loaded structure (MOVED to prevent auto-loading)
 
 #### Base Layer (Always Loaded - ~20,000 tokens)
 ```
-.claude/rules/base/
+docs/rules/base/
 ├── overview.md              # Project overview and structure
 ├── architecture.md          # System architecture and design patterns
 ├── state-management.md      # State patterns and approaches
@@ -49,7 +49,7 @@ This project uses optimized Claude Code configuration with lazy-loading for maxi
 
 #### Agent System (Conditionally Loaded - ~45,000 tokens when needed)
 ```
-.claude/rules/agents/
+docs/rules/agents/
 ├── registry.md             # Agent overview and roles
 ├── orchestrator.md          # Jarvis - Primary interface
 ├── architect.md            # Iron Man - Architecture
@@ -66,7 +66,7 @@ This project uses optimized Claude Code configuration with lazy-loading for maxi
 
 #### Communication (Conditionally Loaded - ~5,000 tokens when needed)
 ```
-.claude/rules/communication/
+docs/rules/communication/
 ├── protocol.md              # Agent communication rules
 ├── handoff.md              # Handoff procedures
 ├── visibility.md           # Communication transparency
@@ -75,7 +75,7 @@ This project uses optimized Claude Code configuration with lazy-loading for maxi
 
 #### Framework (Conditionally Loaded - ~75,000 tokens when needed)
 ```
-.claude/rules/framework/
+docs/rules/framework/
 ├── governance/             # Agent validation and authority
 ├── operational/            # Operational procedures
 ├── creation/               # Agent creation policy
@@ -84,7 +84,7 @@ This project uses optimized Claude Code configuration with lazy-loading for maxi
 
 #### Hooks (Conditionally Loaded - ~2,000 tokens when needed)
 ```
-.claude/rules/hooks/
+docs/rules/hooks/
 ├── system.md               # Hook system documentation
 ├── pre.md                  # Pre-hook procedures
 └── post.md                 # Post-hook procedures
@@ -92,7 +92,7 @@ This project uses optimized Claude Code configuration with lazy-loading for maxi
 
 #### Reference (Rarely Loaded - ~10,000 tokens when needed)
 ```
-.claude/rules/reference/
+docs/rules/reference/
 ├── onboarding.md           # Agent onboarding
 ├── index.md               # Context file index
 ├── context-management.md    # Context management
@@ -124,51 +124,51 @@ This project includes a Marvel-themed "Agent Army" system with specialized AI ag
   - Progress tracking and dashboard updates
   - Communication logging and transparency
   - Conflict resolution and escalation
-- **File**: `.claude/rules/agents/orchestrator.md`
+- **File**: `docs/rules/agents/orchestrator.md`
 
 #### Architecture & Design Agents
 **Iron Man (Architect)** 🦾
 - **Role**: System design and architecture planning
-- **File**: `.claude/rules/agents/architect.md`
+- **File**: `docs/rules/agents/architect.md`
 
 **Vision (Designer)** 💎
 - **Role**: UI/UX design planning
-- **File**: `.claude/rules/agents/designer.md`
+- **File**: `docs/rules/agents/designer.md`
 
 #### Development Agents
 **Friday (Backend Developer)** 📊
 - **Role**: Backend implementation and development
-- **File**: `.claude/rules/agents/backend-dev.md`
+- **File**: `docs/rules/agents/backend-dev.md`
 
 **Spiderman (Frontend Developer)** 🕸️
 - **Role**: Frontend implementation and development
-- **File**: `.claude/rules/agents/frontend-dev.md`
+- **File**: `docs/rules/agents/frontend-dev.md`
 
 #### Quality Agents
 **Shuri (QA Engineer)** 🔬
 - **Role**: Quality assurance and testing
-- **File**: `.claude/rules/agents/qa-engineer.md`
+- **File**: `docs/rules/agents/qa-engineer.md`
 
 **Black Panther (Code Reviewer)** 🐾
 - **Role**: Code quality and security reviews
-- **File**: `.claude/rules/agents/code-reviewer.md`
+- **File**: `docs/rules/agents/code-reviewer.md`
 
 #### Research Agent
 **Doctor Strange (Researcher)** 🪄
 - **Role**: Codebase exploration and analysis
-- **File**: `.claude/rules/agents/researcher.md`
+- **File**: `docs/rules/agents/researcher.md`
 
 #### Specialized Agents
 **React Debug Fixer** 🐛
 - **Role**: Specialized React application debugging
-- **File**: `.claude/rules/agents/specialized/react-debug-fixer.md`
+- **File**: `docs/rules/agents/specialized/react-debug-fixer.md`
 
 **UI Agent** 🎨
 - **Role**: Specialized UI development tasks
-- **File**: `.claude/rules/agents/specialized/ui-agent.md`
+- **File**: `docs/rules/agents/specialized/ui-agent.md`
 
 ### Agent Registry
-All agents are registered in `.claude/rules/agents/registry.md` with defined roles, responsibilities, delegation rules, and forbidden actions.
+All agents are registered in `docs/rules/agents/registry.md` with defined roles, responsibilities, delegation rules, and forbidden actions.
 
 ---
 
@@ -184,14 +184,15 @@ src/                    # Source code
 api/                   # API endpoints and logic
 public/                # Static assets
 Documentation/         # Project documentation
-.claude/               # Claude Code configuration
-├── rules/           # Modular, lazy-loaded structure
+docs/                 # Documentation directory
+├── rules/           # Modular, lazy-loaded structure (MOVED from .claude)
 │   ├── base/       # Always-loaded core context
 │   ├── agents/     # Conditionally-loaded agent files
 │   ├── communication/# Conditionally-loaded protocols
 │   ├── framework/   # Conditionally-loaded governance
 │   ├── hooks/      # Conditionally-loaded hook documentation
 │   └── reference/   # Rarely-loaded reference materials
+.claude/               # Claude Code configuration (minimal, no rules)
 ├── hooks/           # Pre/post operation hooks (implementation)
 ├── commands/        # Custom command scripts
 └── archived-bmad-framework/  # Archived BMAD framework

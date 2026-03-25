@@ -13,10 +13,10 @@ export const generateContent = async (prompt, model = null, maxTokens = 1000, te
         throw new Error('Failed to load models configuration');
       }
       const modelsData = await response.json();
-      return modelsData.defaults.content || 'deepseek/deepseek-chat-v3.1:free';
+      return modelsData.defaults.content || 'deepseek/deepseek-r1';
     } catch (error) {
       console.error('Error loading default model:', error);
-      return 'deepseek/deepseek-chat-v3.1:free';
+      return 'deepseek/deepseek-r1';
     }
   };
 

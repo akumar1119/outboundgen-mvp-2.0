@@ -132,12 +132,35 @@ export const AppStateProvider = ({ children }) => {
     }
   }, []);
 
+  // Load currentPage from localStorage on mount
+  useEffect(() => {
+    const savedCurrentPage = localStorage.getItem('outboundgen_current_page');
+    if (savedCurrentPage) {
+      try {
+        const page = JSON.parse(savedCurrentPage);
+        dispatch({
+          type: actionTypes.SET_CURRENT_PAGE,
+          payload: page
+        });
+      } catch (error) {
+        console.error('Error loading saved current page:', error);
+      }
+    }
+  }, []);
+
   // Save outputs to localStorage whenever they change
   useEffect(() => {
     if (state.savedOutputs.length > 0) {
       localStorage.setItem('outboundgen_saved_outputs', JSON.stringify(state.savedOutputs));
     }
   }, [state.savedOutputs]);
+
+  // Persist currentPage to localStorage whenever it changes
+  useEffect(() => {
+    if (state.currentPage) {
+      localStorage.setItem('outboundgen_current_page', JSON.stringify(state.currentPage));
+    }
+  }, [state.currentPage]);
 
   // Action creators
   const actions = {
@@ -158,7 +181,7 @@ export const AppStateProvider = ({ children }) => {
   };
 
   return (
-    <AppStateContext.Provider value={{ state, actions }}>
+    <AppStateContext.Provider value={{ state, dispatch, actions }}>
       {children}
     </AppStateContext.Provider>
   );

@@ -39,17 +39,20 @@ class APICostTracker {
 
   useFallbackModelInfo() {
     this.modelInfo = {
-      'deepseek/deepseek-r1:free': {
+      'deepseek/deepseek-r1': {
         name: 'DeepSeek R1'
-      },
-      'deepseek/deepseek-chat-v3.1:free': {
-        name: 'DeepSeek Chat V3.1'
       },
       'perplexity/sonar': {
         name: 'Perplexity Sonar'
       },
-      'qwen/qwen3-235b-a22b:free': {
-        name: 'Qwen3 235B A22B'
+      'perplexity/sonar-pro': {
+        name: 'Perplexity Sonar Pro'
+      },
+      'perplexity/sonar-deep-research': {
+        name: 'Perplexity Sonar Deep Research'
+      },
+      'qwen/qwen3-vl-235b-a22b-instruct': {
+        name: 'Qwen3 VL 235B'
       },
       'meta-llama/llama-3.3-70b-instruct:free': {
         name: 'Llama 3.3 70B'

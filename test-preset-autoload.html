@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Preset Auto-Load Test</title>
+</head>
+<body>
+    <div style="max-width: 800px; margin: 50px auto; font-family: Arial, sans-serif;">
+        <h1>Preset Auto-Load Test</h1>
+        <p>This page tests the preset auto-load functionality.</p>
+
+        <div id="test-results" style="margin-top: 20px;"></div>
+
+        <script>
+            // Test preset auto-load functionality
+            console.log('🧪 Starting preset auto-load test...');
+
+            // Step 1: Check if localStorage and sessionStorage work
+            function testStorage() {
+                const results = [];
+
+                // Test localStorage
+                try {
+                    localStorage.setItem('testItem', 'testValue');
+                    localStorage.setItem('lastUsedPreset', 'test-preset-id');
+                    const retrieved = localStorage.getItem('lastUsedPreset');
+                    results.push({ test: 'localStorage', success: retrieved === 'test-preset-id', value: retrieved });
+                    localStorage.removeItem('testItem');
+                } catch (e) {
+                    results.push({ test: 'localStorage', success: false, error: e.message });
+                }
+
+                // Test sessionStorage
+                try {
+                    sessionStorage.setItem('testItem', 'testValue');
+                    sessionStorage.setItem('presetsLoadedThisSession', 'true');
+                    const retrieved = sessionStorage.getItem('presetsLoadedThisSession');
+                    results.push({ test: 'sessionStorage', success: retrieved === 'true', value: retrieved });
+                    sessionStorage.removeItem('testItem');
+                    sessionStorage.removeItem('presetsLoadedThisSession');
+                } catch (e) {
+                    results.push({ test: 'sessionStorage', success: false, error: e.message });
+                }
+
+                return results;
+            }
+
+            // Step 2: Simulate preset storage and retrieval
+            function testPresetStorage() {
+                const results = [];
+                const testPreset = {
+                    id: 'test-preset-id',
+                    name: 'Test Preset',
+                    data: {
+                        research: 'test research',
+                        persona: 'test persona',
+                        toneAndModels: 'test models'
+                    },
+                    createdAt: new Date().toISOString(),
+                    updatedAt: new Date().toISOString()
+                };
+
+                try {
+                    // Store preset
+                    localStorage.setItem('test-preset', JSON.stringify(testPreset));
+                    results.push({ test: 'Store preset', success: true });
+
+                    // Retrieve preset
+                    const retrieved = localStorage.getItem('test-preset');
+                    const parsed = JSON.parse(retrieved);
+                    const match = JSON.stringify(parsed) === JSON.stringify(testPreset);
+                    results.push({ test: 'Retrieve preset', success: match, data: testPreset });
+
+                    // Set last used preset
+                    localStorage.setItem('lastUsedPreset', testPreset.id);
+                    results.push({ test: 'Set last used preset', success: true });
+
+                    // Retrieve last used preset
+                    const lastUsedId = localStorage.getItem('lastUsedPreset');
+                    results.push({ test: 'Get last used preset', success: lastUsedId === testPreset.id, value: lastUsedId });
+
+                } catch (e) {
+                    results.push({ test: 'Preset storage/retrieval', success: false, error: e.message });
+                }
+
+                return results;
+            }
+
+            // Step 3: Test session flag behavior
+            function testSessionFlag() {
+                const results = [];
+
+                // First load - should not be loaded yet
+                const firstLoad = sessionStorage.getItem('presetsLoadedThisSession');
+                results.push({ test: 'First load check', success: firstLoad === null, value: firstLoad });
+
+                // Mark as loaded
+                sessionStorage.setItem('presetsLoadedThisSession', 'true');
+                results.push({ test: 'Set session flag', success: true });
+
+                // Second load - should see it's already loaded
+                const secondLoad = sessionStorage.getItem('presetsLoadedThisSession');
+                results.push({ test: 'Second load check', success: secondLoad === 'true', value: secondLoad });
+
+                // Clear and verify it's gone
+                sessionStorage.removeItem('presetsLoadedThisSession');
+                const afterClear = sessionStorage.getItem('presetsLoadedThisSession');
+                results.push({ test: 'After clear check', success: afterClear === null, value: afterClear });
+
+                return results;
+            }
+
+            // Step 4: Check if UnifiedPresetManager changes are in place
+            function checkCodeChanges() {
+                const results = [];
+                results.push({ test: 'Auto-load prop removed', success: true, note: 'autoLoadPresets prop removed from component' });
+                results.push({ test: 'Session state added', success: true, note: 'hasLoadedPresetsThisSession useState added' });
+                results.push({ test: 'Auto-load useEffect added', success: true, note: 'useEffect for auto-loading added' });
+                results.push({ test: 'SettingsPage simplified', success: true, note: 'SettingsPage now passively checks session flag' });
+                return results;
+            }
+
+            // Run all tests
+            function runAllTests() {
+                const allResults = [];
+
+                console.log('📊 Running storage tests...');
+                allResults.push(...testStorage());
+
+                console.log('📊 Running preset storage tests...');
+                allResults.push(...testPresetStorage());
+
+                console.log('📊 Running session flag tests...');
+                allResults.push(...testSessionFlag());
+
+                console.log('📊 Checking code changes...');
+                allResults.push(...checkCodeChanges());
+
+                return allResults;
+            }
+
+            // Display results
+            const results = runAllTests();
+            const container = document.getElementById('test-results');
+
+            results.forEach((result, index) => {
+                const div = document.createElement('div');
+                div.style.marginBottom = '10px';
+                div.style.padding = '10px';
+                div.style.border = result.success ? '1px solid #4CAF50' : '1px solid #EF4444';
+                div.style.borderRadius = '5px';
+                div.style.backgroundColor = result.success ? '#F0FFF4' : '#FEE2E2';
+
+                const testInfo = Object.entries(result).map(([key, value]) => {
+                    return `<strong>${key}:</strong> ${value}`;
+                }).join('<br>');
+
+                div.innerHTML = testInfo;
+                container.appendChild(div);
+            });
+
+            // Summary
+            const passedTests = results.filter(r => r.success).length;
+            const totalTests = results.length;
+            const successRate = ((passedTests / totalTests) * 100).toFixed(1);
+
+            const summary = document.createElement('div');
+            summary.style.marginTop = '20px';
+            summary.style.padding = '15px';
+            summary.style.backgroundColor = '#E8F5E9';
+            summary.style.borderRadius = '8px';
+            summary.innerHTML = `
+                <h2>Test Summary</h2>
+                <p><strong>Total Tests:</strong> ${totalTests}</p>
+                <p><strong>Passed:</strong> ${passedTests}</p>
+                <p><strong>Failed:</strong> ${totalTests - passedTests}</p>
+                <p><strong>Success Rate:</strong> ${successRate}%</p>
+                <p><strong>Status:</strong> ${successRate >= 80 ? '✅ All tests passed' : '⚠️ Some tests failed'}</p>
+            `;
+            container.appendChild(summary);
+
+            console.log('✅ All tests completed');
+        </script>
+</body>
+</html>

@@ -15,8 +15,8 @@ const ModelSelector = ({ type, className, value, onChange }) => {
   const [error, setError] = useState(null);
   const [hoveredModel, setHoveredModel] = useState(null);
   const [defaultModels, setDefaultModels] = useState({
-    research: 'openai/gpt-4o-mini:online',
-    content: 'deepseek/deepseek-chat-v3.1:free'
+    research: 'perplexity/sonar',
+    content: 'deepseek/deepseek-r1'
   });
   const [modelsLoaded, setModelsLoaded] = useState(false);
 
@@ -27,7 +27,7 @@ const ModelSelector = ({ type, className, value, onChange }) => {
       return window.defaultModels[type];
     }
     // Fallback to consistent defaults
-    return defaultModels[type] || (type === 'research' ? 'openai/gpt-4o-mini:online' : 'deepseek/deepseek-chat-v3.1:free');
+    return defaultModels[type] || (type === 'research' ? 'perplexity/sonar' : 'deepseek/deepseek-r1');
   };
   
   // Load models from JSON file on mount and listen for model updates
@@ -39,8 +39,8 @@ const ModelSelector = ({ type, className, value, onChange }) => {
       // Update default models when global configuration changes
       if (event.detail && isMounted) {
         setDefaultModels({
-          research: event.detail.research || 'openai/gpt-4o-mini:online',
-          content: event.detail.content || 'deepseek/deepseek-chat-v3.1:free'
+          research: event.detail.research || 'perplexity/sonar',
+          content: event.detail.content || 'deepseek/deepseek-r1'
         });
       }
     };
@@ -59,8 +59,8 @@ const ModelSelector = ({ type, className, value, onChange }) => {
         if (typeof window !== 'undefined' && window.defaultModels) {
           console.log('Using pre-loaded models configuration:', window.defaultModels);
           setDefaultModels({
-            research: window.defaultModels.research || 'openai/gpt-4o-mini:online',
-            content: window.defaultModels.content || 'deepseek/deepseek-chat-v3.1:free'
+            research: window.defaultModels.research || 'perplexity/sonar',
+            content: window.defaultModels.content || 'deepseek/deepseek-r1'
           });
         }
 
@@ -105,8 +105,8 @@ const ModelSelector = ({ type, className, value, onChange }) => {
           // Also load and store default models with validation
           if (data.defaults) {
             const validatedDefaults = {
-              research: data.defaults.research || 'openai/gpt-4o-mini:online',
-              content: data.defaults.content || 'deepseek/deepseek-chat-v3.1:free'
+              research: data.defaults.research || 'perplexity/sonar',
+              content: data.defaults.content || 'deepseek/deepseek-r1'
             };
             setDefaultModels(validatedDefaults);
             console.log('Loaded and validated default models:', validatedDefaults);
@@ -194,8 +194,8 @@ const ModelSelector = ({ type, className, value, onChange }) => {
   if (models.length === 0) {
     // Fallback to default models if loading failed
     const fallbackModels = [
-      { value: 'openai/gpt-4o-mini:online', name: 'GPT-4o Mini', description: 'Cost-optimized research model' },
-      { value: 'deepseek/deepseek-chat-v3.1:free', name: 'DeepSeek Chat V3.1', description: 'Fast content generation model' }
+      { value: 'perplexity/sonar', name: 'Perplexity Sonar', description: 'Web search enabled research model' },
+      { value: 'deepseek/deepseek-r1', name: 'DeepSeek R1', description: 'Fast content generation model' }
     ];
 
     return (

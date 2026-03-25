@@ -16,10 +16,10 @@ const getDefaultModel = () => {
     const modelsPath = join(process.cwd(), 'public', 'models.json');
     const modelsData = readFileSync(modelsPath, 'utf8');
     const modelsConfig = JSON.parse(modelsData);
-    return modelsConfig.defaults.content || 'deepseek/deepseek-chat-v3.1:free';
+    return modelsConfig.defaults.content || 'deepseek/deepseek-r1';
   } catch (error) {
     console.error('Error loading default model:', error);
-    return 'deepseek/deepseek-chat-v3.1:free';
+    return 'deepseek/deepseek-r1';
   }
 };
 

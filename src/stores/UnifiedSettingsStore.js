@@ -110,8 +110,8 @@ const getMissingFields = (settings) => {
 
 const getModelDefaults = () => {
   return {
-    research: 'openai/gpt-4o-mini:online',
-    content: 'deepseek/deepseek-chat-v3.1:free'
+    research: 'perplexity/sonar',
+    content: 'deepseek/deepseek-r1'
   };
 };
 

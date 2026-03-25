@@ -1,7 +1,8 @@
 // src/App.jsx (fully updated with fixed imports and research criteria)
 "use client";
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { Mail, User, Building2, Target, Copy, RefreshCw, Send, Linkedin, FileText, Download, ToggleLeft, List, Search, Menu, BarChart3, ArrowLeft, RotateCw, File as FileIcon, Phone, Settings as SettingsIcon, Zap, LogOut } from 'lucide-react';
+import { useLocation } from 'react-router-dom';
+import { Mail, User, Building2, Target, Copy, RefreshCw, Send, Linkedin, FileText, Download, ToggleLeft, List, Search, Menu, BarChart3, ArrowLeft, RotateCw, File as FileIcon, Phone, Settings as SettingsIcon, Zap, LogOut, Image } from 'lucide-react';
 import { Button } from './components/ui/button.jsx';
 import { Card, CardContent, CardHeader, CardTitle } from './components/ui/card.jsx';
 import { Badge } from './components/ui/badge.jsx';
@@ -13,7 +14,7 @@ import { useSafeStore } from './hooks/useSafeSelector.js';
 import { config } from './config/index.js';
 import { isDummyModeEnabled, generateDummyResearch, generateDummyContent } from './utils/dummyData.js';
 import { AppProvider, useAppContext } from './context/AppContext.jsx';
-import { AppStateProvider } from './context/AppStateContext.jsx';
+import { AppStateProvider, useAppState } from './context/AppStateContext.jsx';
 import { ThemeProvider } from './context/ThemeContext.jsx';
 import { useUnifiedSettingsStore } from './stores/UnifiedSettingsStore.js';
 import FourFieldResearchCriteria from './components/FourFieldResearchCriteria.jsx';
@@ -49,6 +50,7 @@ import BatchProcessor from './components/BatchProcessor.jsx';
 import AnalyticsDashboardPage from './components/AnalyticsDashboardPage.jsx';
 import PasteResearchDialog from './components/PasteResearchDialog.jsx';
 import ResearchPromptGeneratorDialog from './components/ResearchPromptGeneratorDialog.jsx';
+import ToneSelectionDialog from './components/ToneSelectionDialog.jsx';
 import NewResearchForm from './components/NewResearchForm.jsx';
 import SettingsPage from './components/SettingsPage.jsx';
 import HistorySidebar from './components/HistorySidebar.jsx';
@@ -297,20 +299,26 @@ const validateAndNormalizeContent = (content, fallbackData = {}) => {
 
 // Main EmailCreationTool component
 const EmailCreationTool = () => {
+  // Destructure AppContext for app state (business logic state)
   const {
     state: {
       userPersona,
-      researchCriteria,
-      currentPage,
-      error
+      researchCriteria
     },
     updateUserPersona,
     logout,
-    updateResearchCriteria,
-    setGenerating,
-    setError,
-    setCurrentPage
+    updateResearchCriteria
   } = useAppContext();
+
+  // Destructure AppStateContext for UI state (navigation state)
+  const {
+    state: {
+      currentPage
+    },
+    actions: {
+      setCurrentPage
+    }
+  } = useAppState();
 
   // Get unified settings store with safe selectors to prevent infinite loops
   const { researchSettings, personaSettings, toneAndModels } = useSafeStore(
@@ -321,6 +329,9 @@ const EmailCreationTool = () => {
       toneAndModels: (state) => state.settings.toneAndModels
     }
   );
+
+  // Get update functions from store
+  const updateToneAndModels = useUnifiedSettingsStore((state) => state.updateToneAndModels);
 
   // Data transformation functions will be defined after variable declarations
 
@@ -348,6 +359,7 @@ const EmailCreationTool = () => {
   const { showMissingFieldsNotification } = useFieldNotifications();
 
   const [customResearch, setCustomResearch] = useState();
+  const [error, setError] = useState(null);
   const [useCustomResearch, setUseCustomResearch] = useState(false);
   const [researchData, setResearchData] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
@@ -364,6 +376,17 @@ const EmailCreationTool = () => {
     isResearchLoadedFromHistory: isResearchLoadedFromHistory,
     error: error
   };
+
+  // Route-based currentPage initialization - ensures currentPage is set to 'page1' when user navigates to /app
+  const location = useLocation();
+  useEffect(() => {
+    // When on /app route and currentPage is not 'page1', set it to 'page1'
+    // BUT skip this if we just generated content (currentPage is 'page2')
+    if (location.pathname === '/app' && currentPage !== 'page1' && currentPage !== 'page2') {
+      console.log('[Route Init] Setting currentPage to page1 for /app route');
+      setCurrentPage('page1');
+    }
+  }, [location.pathname, currentPage, setCurrentPage]);
   
   const personaCriteria = userPersona;
   // Use models from settings or config system with safe fallbacks
@@ -582,7 +605,9 @@ const EmailCreationTool = () => {
   // Page 1 state - companyName and researchData now come from context
   const [isResearchEditMode, setIsResearchEditMode] = useState(false);
   const [showModeSelection, setShowModeSelection] = useState(false);
-  
+  const [showToneSelection, setShowToneSelection] = useState(false);
+  const [selectedModeForTone, setSelectedModeForTone] = useState(null);
+
   // Simple setter functions for compatibility
   // setCompanyName and setResearchData are already defined as state setters above
   
@@ -751,10 +776,10 @@ const EmailCreationTool = () => {
         if (modelsData.defaults && !hasExplicitModels) {
           // Ensure all required models are present
           window.defaultModels = {
-            content: modelsData.defaults.content || 'deepseek/deepseek-chat-v3.1:free',
-            research: modelsData.defaults.research || 'openai/gpt-4o-mini:online',
-            quickResearch: modelsData.defaults.quickResearch || 'openai/gpt-4o-mini:online',
-            costOptimizedResearch: modelsData.defaults.costOptimizedResearch || 'openai/gpt-4o-mini:online'
+            content: modelsData.defaults.content || 'deepseek/deepseek-r1',
+            research: modelsData.defaults.research || 'perplexity/sonar',
+            quickResearch: modelsData.defaults.quickResearch || 'perplexity/sonar',
+            costOptimizedResearch: modelsData.defaults.costOptimizedResearch || 'perplexity/sonar'
           };
           console.log('✅ Models configuration loaded and validated:', window.defaultModels);
 
@@ -776,10 +801,10 @@ const EmailCreationTool = () => {
         if (!hasExplicitModels) {
           // Use consistent fallback values
           window.defaultModels = {
-            content: 'deepseek/deepseek-chat-v3.1:free',
-            research: 'openai/gpt-4o-mini:online',
-            quickResearch: 'openai/gpt-4o-mini:online',
-            costOptimizedResearch: 'openai/gpt-4o-mini:online'
+            content: 'deepseek/deepseek-r1',
+            research: 'perplexity/sonar',
+            quickResearch: 'perplexity/sonar',
+            costOptimizedResearch: 'perplexity/sonar'
           };
         }
 
@@ -790,6 +815,23 @@ const EmailCreationTool = () => {
 
     loadModelsConfig();
   }, []);
+
+  // First-time user detection - auto-open settings if no presets
+  useEffect(() => {
+    // Check if user has any saved presets
+    const hasPresets = hasAnySavedSettings();
+
+    // Only show settings popup if first-time user AND settings not already open
+    if (!hasPresets && !showSettings) {
+      // Small delay to ensure app is fully mounted
+      const timer = setTimeout(() => {
+        setShowSettings(true);
+        console.log('🎯 First-time user detected - auto-opening settings');
+      }, 500);
+
+      return () => clearTimeout(timer);
+    }
+  }, []); // Empty dependency array - only run once on mount
 
   // Effect for API tracker - print session summary and set up keyboard shortcut
   useEffect(() => {
@@ -1332,28 +1374,50 @@ const EmailCreationTool = () => {
   };
 
   const handleGenerateWithMode = async (selectedMode) => {
+    // Check for missing fields and show notification if needed
+    const hasMissingFields = showMissingFieldsNotification();
+    if (hasMissingFields) {
+      setShowModeSelection(false);
+      return;
+    }
+
+    // Validate research criteria before proceeding
+    if (!hasValidResearchCriteria()) {
+      setError('Please fill in at least Product Solution OR Target Personas in the Research Settings before generating content');
+      setShowModeSelection(false);
+      return;
+    }
+
+    // Set the selected mode
+    setMode(selectedMode);
+    setSelectedModeForTone(selectedMode);
+    setShowModeSelection(false);
+
+    // Skip tone selection for Visual Storyboard
+    if (selectedMode === 'Visual Storyboard') {
+      // Directly generate content for visual storyboard (use default tone)
+      await executeContentGeneration(selectedMode, 'Professional & Formal');
+    } else {
+      // Show tone selection for other modes
+      setShowToneSelection(true);
+    }
+  };
+
+  // Handle tone selection - called after user selects tone
+  const handleToneSelected = async (selectedTone) => {
+    setShowToneSelection(false);
+    await executeContentGeneration(selectedModeForTone, selectedTone);
+  };
+
+  // Execute content generation with given mode and tone
+  const executeContentGeneration = async (selectedMode, selectedTone) => {
     const startTime = Date.now();
     let success = false;
     let tokensUsed = 0;
 
     try {
-      // Check for missing fields and show notification if needed
-      const hasMissingFields = showMissingFieldsNotification();
-      if (hasMissingFields) {
-        setShowModeSelection(false);
-        return;
-      }
-
-      // Validate research criteria before proceeding
-      if (!hasValidResearchCriteria()) {
-        setError('Please fill in at least Product Solution OR Target Personas in the Research Settings before generating content');
-        setShowModeSelection(false);
-        return;
-      }
-
-      // Set the selected mode
-      setMode(selectedMode);
-      setShowModeSelection(false);
+      // Update the tone in the store
+      updateToneAndModels({ tone: selectedTone });
 
       // Debug logging for persona data
       console.log('=== Persona Debug ===');
@@ -1414,6 +1478,7 @@ const EmailCreationTool = () => {
               qualityScore: 85
             }
           };
+          success = true; // Mark dummy content generation as successful
         } else {
           // Call the backend to generate single content
           console.log('Making real API call for single content');
@@ -1441,7 +1506,7 @@ const EmailCreationTool = () => {
                 researchDataToUse, // research data from AI or custom
                 prospectInfo,      // prospect information
                 transformedPersona, // transformed persona data
-                tone,              // tone from sidebar
+                selectedTone,       // selected tone from dialog
                 contentModel,      // Use validated model
                 transformedResearchCriteria // Use correctly structured research criteria
               );
@@ -1513,6 +1578,7 @@ const EmailCreationTool = () => {
               personalizationLevel: 'high'
             }
           };
+          success = true; // Mark dummy content generation as successful
         } else {
           // Call the backend to generate LinkedIn content
           console.log('Making real API call for LinkedIn content');
@@ -1528,7 +1594,7 @@ const EmailCreationTool = () => {
                 researchDataToUse,
                 prospectInfo,
                 transformedPersona,
-                tone,
+                selectedTone,
                 contentModel,
                 transformedResearchCriteria
               );
@@ -1620,6 +1686,7 @@ const EmailCreationTool = () => {
               personalizationLevel: 'high'
             }
           };
+          success = true; // Mark dummy content generation as successful
         } else {
           // Call the backend to generate call script content
           console.log('Making real API call for call script content');
@@ -1635,7 +1702,7 @@ const EmailCreationTool = () => {
                 researchDataToUse,
                 prospectInfo,
                 transformedPersona,
-                tone,
+                selectedTone,
                 contentModel,
                 transformedResearchCriteria
               );
@@ -1710,6 +1777,7 @@ const EmailCreationTool = () => {
             } else {
               console.log('✅ Updated research history entry with dummy cadence content and mode:', selectedMode);
             }
+            success = true; // Mark dummy content generation as successful
             return; // Exit early since we have all the data we need
           }
           
@@ -1739,7 +1807,7 @@ const EmailCreationTool = () => {
                 researchDataToUse,
                 prospectInfo,
                 transformedPersonaForCadence,
-                tone,
+                selectedTone,
                 contentModel,      // Use validated model
                 transformedResearchCriteriaForCadence // Use correctly structured research criteria
               );
@@ -1808,6 +1876,7 @@ const EmailCreationTool = () => {
             } else {
               console.log('✅ Updated research history entry with fallback dummy cadence and mode:', selectedMode);
             }
+            success = true; // Mark dummy content generation as successful
             return;
           } else {
             const dummyData = generateCadenceDummyData(companyName);
@@ -1822,11 +1891,43 @@ const EmailCreationTool = () => {
             } else {
               console.log('✅ Updated research history entry with failed cadence fallback and mode:', selectedMode);
             }
+            success = true; // Mark dummy content generation as successful
             return;
           }
         }
+      } else if (selectedMode === 'Visual Storyboard') {
+        // Visual Storyboard mode - template-based for now
+        console.log('Generating Visual Storyboard (template-based)');
+
+        // Placeholder for Visual Storyboard
+        // TODO: Implement template engine and DALL-E 3 integration (Phase 3)
+        const storyboardContent = {
+          versionA: {
+            type: 'visual_storyboard',
+            message: 'Visual Storyboard feature coming soon! This will generate comic-style visuals based on your research.',
+            researchData: researchDataToUse,
+            qualityScore: 0
+          }
+        };
+
+        setGeneratedContent(storyboardContent);
+        setCurrentPage('page2');
+
+        // Update research history
+        const updateHistorySuccess = addToResearchHistory(companyName, researchDataToUse, storyboardContent, currentSessionId, 'Visual Storyboard');
+        if (!updateHistorySuccess) {
+          console.error('❌ Failed to update research history with storyboard');
+          setError('Warning: Could not save generated content to history.');
+        } else {
+          console.log('✅ Updated research history entry with storyboard mode:', selectedMode);
+        }
+
+        // Show info message about this feature
+        setError('Visual Storyboard (Comic Strip) feature coming in Phase 3! For now, this template-based placeholder is saved to your history.');
+        success = true; // Visual Storyboard template generation is successful
+        return;
       }
-      
+
       setCurrentPage('page2');
 
       // Note: History is now added within each mode-specific path above
@@ -3223,7 +3324,16 @@ const EmailCreationTool = () => {
         hasAnySavedSettings={hasAnySavedSettings()}
       />
 
-        
+      {/* Tone Selection Dialog */}
+      <ToneSelectionDialog
+        isOpen={showToneSelection}
+        onClose={() => setShowToneSelection(false)}
+        onToneSelected={handleToneSelected}
+        currentTone={tone}
+        generationMode={selectedModeForTone}
+      />
+
+
       {/* Mode Selection Dialog */}
       {showModeSelection && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center">
@@ -3298,6 +3408,23 @@ const EmailCreationTool = () => {
                   <div className="text-left flex-1">
                     <div className="font-semibold text-white">Cadence Sequence</div>
                     <div className="text-xs text-gray-400">Generate a 6-email outreach sequence</div>
+                  </div>
+                </div>
+              </button>
+
+              {/* Visual Storyboard Mode Button */}
+              <button
+                onClick={() => handleGenerateWithMode('Visual Storyboard')}
+                disabled={outboundState.isGenerating}
+                className="w-full p-4 bg-[#2A2A2A] border border-white/10 hover:border-pink-400/50 text-white rounded-lg transition-all duration-300 hover:shadow-lg hover:shadow-pink-400/10 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:shadow-none disabled:hover:border-white/10 disabled:active:scale-100 group"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 bg-pink-400/10 rounded-lg flex items-center justify-center border border-pink-400/20 group-hover:border-pink-400/40 group-hover:bg-pink-400/20 transition-all duration-300">
+                    <Image className="w-5 h-5 text-pink-400" />
+                  </div>
+                  <div className="text-left flex-1">
+                    <div className="font-semibold text-white">Visual Storyboard</div>
+                    <div className="text-xs text-gray-400">Generate visual comic-style content</div>
                   </div>
                 </div>
               </button>

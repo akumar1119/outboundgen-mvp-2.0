@@ -105,6 +105,22 @@ const SettingsPage = ({
 
   const { toast } = useToast();
 
+  // Handle success overlay with smooth animation (moved before handleSave to fix initialization order)
+  const showSuccessOverlay = useCallback((message, subMessage = '') => {
+    setSuccessMessage(message);
+    setSuccessSubMessage(subMessage);
+    setShowSuccess(true);
+
+    setTimeout(() => {
+      setIsClosing(true);
+      setTimeout(() => {
+        setShowSuccess(false);
+        setIsClosing(false);
+        onClose();
+      }, 300);
+    }, 1500);
+  }, [onClose]);
+
   // Field notifications for first-time user guidance
   const {
     hasEmptyResearchFields,
@@ -164,22 +180,35 @@ const SettingsPage = ({
   
   // Enhanced handleSave function using unified store
   const handleSave = useCallback(() => {
-    // For first-time setup, require research to be completed
+    console.log('🔘 Save Settings button clicked');
+    console.log('  - hasAnySavedSettings:', hasAnySavedSettings);
+    console.log('  - storeTabCompletion.research:', storeTabCompletion.research);
+    console.log('  - storeHasChanges:', storeHasChanges);
+
+    // For first-time setup, require research to be completed before offering preset
     const isFirstTimeSetup = !hasAnySavedSettings;
     const researchCompleted = storeTabCompletion.research;
     const shouldSavePreset = isFirstTimeSetup ? !researchCompleted : storeHasChanges;
 
+    console.log('  - isFirstTimeSetup:', isFirstTimeSetup);
+    console.log('  - researchCompleted:', researchCompleted);
+    console.log('  - shouldSavePreset:', shouldSavePreset);
+
     if (shouldSavePreset) {
+      console.log('✨ Showing preset name popover');
       setPresetName(generatePresetName());
       setShowSavePresetPopover(true);
       return;
     }
 
     // Save settings using unified store
+    console.log('💾 Saving settings to store...');
     const savedSettings = saveSettings();
+    console.log('  - savedSettings:', savedSettings);
 
     // Call parent callback if provided
     if (onUpdateSettings) {
+      console.log('📞 Calling onUpdateSettings callback');
       onUpdateSettings(savedSettings);
     }
 
@@ -189,7 +218,11 @@ const SettingsPage = ({
 
   // Handle save preset from popover
   const handleSavePreset = useCallback(async () => {
+    console.log('🎯 handleSavePreset called');
+    console.log('  - presetName:', presetName);
+
     if (!presetName.trim()) {
+      console.log('❌ Preset name empty - showing error');
       toast({
         title: "Preset name required",
         description: "Please enter a name for your preset.",
@@ -199,6 +232,7 @@ const SettingsPage = ({
     }
 
     try {
+      console.log('💾 Saving preset with name:', presetName);
       const presetData = {
         research: storeSettings.research,
         persona: storeSettings.persona,
@@ -253,23 +287,7 @@ const SettingsPage = ({
         });
       }
     }
-  }, [presetName, storeSettings, savePreset, onUpdateSettings, onClose, toast, setLastUsedPreset]);
-
-  // Handle success overlay with smooth animation
-  const showSuccessOverlay = useCallback((message, subMessage = '') => {
-    setSuccessMessage(message);
-    setSuccessSubMessage(subMessage);
-    setShowSuccess(true);
-
-    setTimeout(() => {
-      setIsClosing(true);
-      setTimeout(() => {
-        setShowSuccess(false);
-        setIsClosing(false);
-        onClose();
-      }, 300);
-    }, 1500);
-  }, [onClose]);
+  }, [presetName, storeSettings, savePreset, onUpdateSettings, onClose, toast, setLastUsedPreset, updateOriginalSettings, showSuccessOverlay]);
 
   // Cancel save preset
   const handleCancelSavePreset = useCallback(() => {
@@ -327,8 +345,8 @@ const SettingsPage = ({
       )) {
         console.log('🔄 Ensuring model defaults are properly set:', globalModels);
         updateToneAndModels({
-          researchModel: globalModels.research || 'openai/gpt-4o-mini:online',
-          contentGenerationModel: globalModels.content || 'deepseek/deepseek-chat-v3.1:free'
+          researchModel: globalModels.research || 'perplexity/sonar',
+          contentGenerationModel: globalModels.content || 'deepseek/deepseek-r1'
         });
       }
     }, 300);
@@ -408,45 +426,16 @@ const SettingsPage = ({
         return;
       }
 
-      // Otherwise, try to load the last used preset - ONCE per session
-      try {
-        const lastUsedPresetId = localStorage.getItem('lastUsedPreset');
-        console.log('🔍 Last used preset ID:', lastUsedPresetId);
+      // PASSIVE CHECK: Only verify session flag, don't actively load
+      const alreadyLoadedThisSession = sessionStorage.getItem('presetsLoadedThisSession') === 'true';
 
-        if (lastUsedPresetId) {
-          // Get all presets directly from the hook
-          const allPresets = getAllPresets();
-          console.log('📋 Available presets:', allPresets);
-          console.log('📊 Preset count:', allPresets.length);
-
-          const lastPreset = allPresets.find(p => p.id === lastUsedPresetId);
-
-          if (lastPreset) {
-            console.log('🔄 Loading last used preset on Settings open (once per session):', lastPreset.name);
-            console.log('📄 Preset data research:', lastPreset.data?.research);
-            console.log('📄 Preset data persona:', lastPreset.data?.persona);
-            console.log('📄 Preset data toneAndModels:', lastPreset.data?.toneAndModels);
-
-            await loadPreset(lastPreset);
-
-            // Mark that presets have been loaded this session
-            setHasLoadedPresetsThisSession(true);
-
-            // Store session state in localStorage for persistence across page reloads
-            sessionStorage.setItem('presetsLoadedThisSession', 'true');
-
-            console.log('✅ Preset loaded successfully and session tracking updated');
-          } else {
-            console.log('❌ Last used preset not found in available presets');
-            console.log('🔍 Available preset IDs:', allPresets.map(p => p.id));
-          }
-        } else {
-          console.log('ℹ️ No last used preset found');
-        }
-      } catch (error) {
-        console.error('❌ Failed to load last used preset:', error);
-        // Silently fail - user can manually load presets
+      if (alreadyLoadedThisSession) {
+        console.log('✅ Presets already loaded this session, skipping auto-load check');
+        return;
       }
+
+      console.log('ℹ️ Presets not yet loaded this session - UnifiedPresetManager will handle auto-load');
+      // Auto-load is now handled by UnifiedPresetManager component
     };
 
     initializeSettings();
@@ -478,18 +467,6 @@ const SettingsPage = ({
   
   
   
-  const tabs = [
-    {
-      id: 'research',
-      label: 'Research Criteria',
-      icon: Target,
-      description: 'Configure research criteria and persona'
-    }
-  ];
-
-  if (!isOpen) return null;
-
-  // Save Preset Popover Dialog
   const SavePresetPopover = () => (
     showSavePresetPopover && (
       <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
@@ -559,121 +536,171 @@ const SettingsPage = ({
     )
   );
 
+  const tabs = [
+    {
+      id: 'research',
+      label: 'Research Criteria',
+      icon: Target,
+      description: 'Configure research criteria and persona'
+    }
+  ];
+
+  if (!isOpen) return null;
+
+  // Get missing fields for first-time user guidance
+  const missingFields = getMissingFields();
+
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
-      <div className="bg-[#1A1A1A] rounded-lg p-6 max-w-4xl w-full mx-4 max-h-[90vh] overflow-y-auto border border-white/10 shadow-xl">
-        {/* Header */}
-        <div className="flex justify-between items-center mb-6">
-          <div>
-            <h2 className="text-2xl font-bold text-white flex items-center gap-2">
-              <Settings className="w-6 h-6 text-cyan-500" />
-              Set Criteria
-            </h2>
-            <p className="text-gray-400 mt-1">Configure your research criteria and preferences</p>
-          </div>
-          <div className="flex items-center gap-2">
-            {storeHasChanges && (
-              <Badge variant="warning" className="bg-yellow-100 text-yellow-800">
-                Unsaved Changes
-              </Badge>
-            )}
-            <Button 
+    <>
+      {/* Main Settings Dialog */}
+      <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
+        <div className="bg-[#1A1A1A] rounded-lg p-6 max-w-4xl w-full mx-4 max-h-[90vh] overflow-y-auto border border-white/10 shadow-xl">
+          {/* Header */}
+          <div className="flex justify-between items-start mb-6">
+            <div>
+              <h2 className="text-2xl font-bold text-white mb-2">Settings</h2>
+              <p className="text-gray-400 text-sm">Configure your research criteria, persona, and AI models</p>
+            </div>
+            <Button
               onClick={onClose}
               variant="ghost"
               className="text-gray-400 hover:bg-[#2A2A2A] hover:text-gray-300 rounded-lg p-1 transition-colors duration-300"
             >
-              <X size={20} />
+              <X size={24} />
             </Button>
           </div>
-        </div>
 
-        {/* Dummy Data Toggle Section */}
-        <Card className="bg-[#252525] border-white/10 mb-6">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-white">
-              <Database className="w-5 h-5 text-orange-500" />
-              Development Testing Mode
-            </CardTitle>
-            <p className="text-sm text-gray-400">
-              Toggle dummy data mode to skip API calls and use sample data for testing functionality
-            </p>
-          </CardHeader>
-          <CardContent>
+          {/* First-Time User Guidance */}
+          <FieldGuidance missingFields={missingFields} />
+
+          {/* Dummy Mode Toggle */}
+          <div className="mb-6 p-4 bg-[#2A2A2A] rounded-lg border border-white/10">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className={`p-2 rounded-lg ${isDummyMode ? 'bg-orange-500/20' : 'bg-gray-500/20'}`}>
-                  {isDummyMode ? (
-                    <Play className="w-5 h-5 text-orange-400" />
-                  ) : (
-                    <Square className="w-5 h-5 text-gray-400" />
-                  )}
-                </div>
+                <Bot className={`w-5 h-5 ${isDummyMode ? 'text-cyan-400' : 'text-gray-400'}`} />
                 <div>
-                  <div className="text-sm font-medium text-white">
-                    Dummy Data Mode: {isDummyMode ? 'Enabled' : 'Disabled'}
-                  </div>
-                  <div className="text-xs text-gray-400">
-                    {isDummyMode 
-                      ? 'Using sample data - no API tokens consumed'
-                      : 'Making real API calls - tokens will be consumed'
-                    }
-                  </div>
+                  <p className="text-sm font-medium text-white">Dummy Data Mode</p>
+                  <p className="text-xs text-gray-400">
+                    {isDummyMode
+                      ? 'API calls are skipped, using test data'
+                      : 'Real API calls will be made'}
+                  </p>
                 </div>
               </div>
               <Button
                 onClick={toggleDummyMode}
-                className={`px-4 py-2 rounded-lg transition-all duration-200 ${
-                  isDummyMode
-                    ? 'bg-orange-500 hover:bg-orange-600 text-white'
-                    : 'bg-gray-600 hover:bg-gray-700 text-white'
-                }`}
+                variant={isDummyMode ? "default" : "outline"}
+                size="sm"
+                className={isDummyMode
+                  ? 'bg-gradient-to-r from-cyan-500 to-blue-500 text-white'
+                  : 'bg-[#1A1A1A] text-gray-300 border-white/20 hover:bg-[#2A2A2A]'
+                }
               >
-                {isDummyMode ? 'Disable Dummy Data' : 'Enable Dummy Data'}
+                {isDummyMode ? 'Enabled' : 'Disabled'}
               </Button>
             </div>
-          </CardContent>
-        </Card>
+          </div>
 
-        {/* Tab Content - Single tab now, no navigation needed */}
-          <div className="transition-all duration-300">
-            {/* Field guidance for first-time users */}
-            <FieldGuidance missingFields={getMissingFields()} />
-
-            {/* Research Criteria Content */}
-            <div className="space-y-6">
-
-              {/* User Profile Auto-Capture */}
-              <UserProfile />
-
-              {/* NEW 4-Field Research Criteria */}
-              <Card className="bg-[#252525] border-white/10">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2 text-white">
-                    <Target className="w-5 h-5 text-cyan-500" />
-                    4-Field Research Criteria
-                  </CardTitle>
-                  <p className="text-sm text-gray-400">
-                    Configure your sales research approach with these key fields
-                  </p>
-                </CardHeader>
-                <CardContent>
+          {/* Main Content */}
+          <div className="space-y-6">
+            {/* Research Criteria Tab */}
+            <Card className="bg-[#2A2A2A] border-white/10">
+              <CardHeader>
+                <CardTitle className="text-white flex items-center gap-2">
+                  <Target className="w-5 h-5 text-cyan-400" />
+                  Research Criteria & Persona
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                {/* 4-Field Research Criteria */}
+                <div>
+                  <h4 className="text-sm font-medium text-gray-300 mb-3">Research Criteria (4-Field System)</h4>
                   <FourFieldResearchCriteria
-                    criteria={storeSettings.research.structuredFields || {}}
-                    onChange={(criteria) => updateResearch({ structuredFields: criteria })}
+                    criteria={storeSettings.research.structuredFields}
+                    onChange={handleStructuredResearchChange}
                   />
-                </CardContent>
-              </Card>
+                </div>
 
-              {/* AI Model Preferences */}
-              <AIModelPreferences
-                toneAndModels={storeSettings.toneAndModels}
-                onChange={updateToneAndModels}
-              />
+                {/* Persona Section */}
+                <div>
+                  <h4 className="text-sm font-medium text-gray-300 mb-3">Persona Configuration</h4>
+                  <UserProfile
+                    persona={storeSettings.persona}
+                    onChange={handleStructuredPersonaChange}
+                  />
+                </div>
 
+                {/* AI Model Selection */}
+                <div>
+                  <h4 className="text-sm font-medium text-gray-300 mb-3">AI Model Preferences</h4>
+                  <AIModelPreferences
+                    toneAndModels={storeSettings.toneAndModels}
+                    onChange={handleToneModelChange}
+                  />
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Preset Management */}
+            <Card className="bg-[#2A2A2A] border-white/10">
+              <CardHeader>
+                <CardTitle className="text-white flex items-center gap-2">
+                  <Bookmark className="w-5 h-5 text-cyan-400" />
+                  Preset Management
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <UnifiedPresetManager />
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Footer */}
+          <div className="flex justify-end gap-3 mt-6 pt-6 border-t border-white/10">
+            <Button
+              onClick={onClose}
+              variant="outline"
+              className="bg-[#2A2A2A] hover:bg-[#3A3A3A] text-gray-300 border-none"
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleSave}
+              className="bg-gradient-to-r from-cyan-500 to-blue-500 hover:from-cyan-600 hover:to-blue-600 text-white"
+            >
+              <Save className="w-4 h-4 mr-2" />
+              Save Settings
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      {/* Save Preset Popover */}
+      <SavePresetPopover />
+
+      {/* Success Overlay */}
+      {showSuccess && (
+        <div className={`fixed inset-0 bg-black bg-opacity-70 z-50 flex items-center justify-center transition-opacity duration-300 ${isClosing ? 'opacity-0' : 'opacity-100'}`}>
+          <div className="bg-[#1A1A1A] rounded-lg p-8 max-w-md w-full mx-4 border border-white/10 shadow-xl text-center">
+            <div className="mb-4">
+              <CheckCircle className="w-16 h-16 text-green-400 mx-auto" />
+            </div>
+            <h3 className="text-2xl font-bold text-white mb-2">
+              {successMessage}
+            </h3>
+            {successSubMessage && (
+              <p className="text-gray-400 mb-6">
+                {successSubMessage}
+              </p>
+            )}
+            <div className="flex items-center justify-center gap-2 text-sm text-gray-400">
+              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-cyan-400"></div>
+              <span>Processing...</span>
             </div>
           </div>
-      </div>
-    </div>
+        </div>
+      )}
+    </>
   );
 };
 

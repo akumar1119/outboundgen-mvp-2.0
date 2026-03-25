@@ -7,8 +7,8 @@ import ModelSelector from './ui/ModelSelector.jsx';
 const AIModelPreferences = ({ toneAndModels, onChange }) => {
   // Ensure toneAndModels is always properly structured
   const safeModels = toneAndModels || {
-    researchModel: 'openai/gpt-4o-mini:online',
-    contentGenerationModel: 'deepseek/deepseek-chat-v3.1:free'
+    researchModel: 'perplexity/sonar',
+    contentGenerationModel: 'deepseek/deepseek-r1'
   };
 
   const handleModelChange = (field, value) => {
