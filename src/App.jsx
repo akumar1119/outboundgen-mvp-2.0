@@ -13,7 +13,7 @@ import { useSafeStore } from './hooks/useSafeSelector.js';
 import { config } from './config/index.js';
 import { isDummyModeEnabled, generateDummyResearch, generateDummyContent } from './utils/dummyData.js';
 import { AppProvider, useAppContext } from './context/AppContext.jsx';
-import { AppStateProvider } from './context/AppStateContext.jsx';
+import { AppStateProvider, useAppState } from './context/AppStateContext.jsx';
 import { ThemeProvider } from './context/ThemeContext.jsx';
 import { useUnifiedSettingsStore } from './stores/UnifiedSettingsStore.js';
 import FourFieldResearchCriteria from './components/FourFieldResearchCriteria.jsx';
@@ -21,6 +21,7 @@ import PersonaCriteria from './components/PersonaCriteria.jsx';
 import { Toaster } from './components/ui/toaster.jsx';
 import useResearchHistory from './hooks/useResearchHistory.js';
 import { useFieldNotifications } from './hooks/useFieldNotifications.js';
+import ErrorBoundary from './components/ErrorBoundary.jsx';
 // import { useFeatureToggle, FEATURES } from './hooks/useFeatureToggle.jsx';
 import {
   generateEmailOnly,
@@ -297,20 +298,27 @@ const validateAndNormalizeContent = (content, fallbackData = {}) => {
 
 // Main EmailCreationTool component
 const EmailCreationTool = () => {
+  // Debug logging to track component mounting
+  useEffect(() => {
+    console.log('🚀 [DEBUG] EmailCreationTool component mounted successfully!');
+    console.log('🔍 [DEBUG] AppContext state:', { userPersona, researchCriteria });
+    console.log('🔍 [DEBUG] AppStateContext state:', { currentPage, error });
+  }, []);
+
+  // Use AppContext for business data (persona, research criteria)
   const {
     state: {
       userPersona,
-      researchCriteria,
-      currentPage,
-      error
+      researchCriteria
     },
     updateUserPersona,
     logout,
-    updateResearchCriteria,
-    setGenerating,
-    setError,
-    setCurrentPage
+    updateResearchCriteria
   } = useAppContext();
+
+  // Use AppStateContext for UI state (currentPage, isGenerating, error)
+  const { state: appState, actions: appActions } = useAppState();
+  const { currentPage, error } = appState;
 
   // Get unified settings store with safe selectors to prevent infinite loops
   const { researchSettings, personaSettings, toneAndModels } = useSafeStore(
@@ -359,10 +367,10 @@ const EmailCreationTool = () => {
   const outboundState = {
     customResearch: customResearch,
     useCustomResearch: useCustomResearch,
-    currentPage: currentPage, // ✅ Use context currentPage instead of hardcoded 'page1'
+    currentPage: appState.currentPage, // ✅ Use appState.currentPage from AppStateContext
     isGenerating: isGenerating,
     isResearchLoadedFromHistory: isResearchLoadedFromHistory,
-    error: error
+    error: appState.error // ✅ Use appState.error from AppStateContext
   };
   
   const personaCriteria = userPersona;
@@ -633,28 +641,33 @@ const EmailCreationTool = () => {
   
   // Check if user has any saved settings or presets
   const hasAnySavedSettings = useCallback(() => {
-    // Check for unified presets in localStorage
-    const unifiedPresets = localStorage.getItem('unified-presets');
-    const userSettings = localStorage.getItem('userSettings');
-    
-    // Check for any saved settings in context
-    const hasResearchData = researchCriteria && Object.keys(researchCriteria).some(key => 
-      researchCriteria[key] && researchCriteria[key] !== ''
-    );
-    const hasPersonaData = userPersona && (userPersona.name || userPersona.role || userPersona.company);
-    
-    // Check if any unified presets exist
-    let hasUnifiedPresets = false;
-    if (unifiedPresets) {
-      try {
-        const parsed = JSON.parse(unifiedPresets);
-        hasUnifiedPresets = parsed.state && parsed.state.presets && parsed.state.presets.length > 0;
-      } catch (e) {
-        console.error('Error parsing unified presets:', e);
+    try {
+      // Check for unified presets in localStorage
+      const unifiedPresets = localStorage.getItem('unified-presets');
+      const userSettings = localStorage.getItem('userSettings');
+
+      // Check for any saved settings in context
+      const hasResearchData = researchCriteria && Object.keys(researchCriteria).some(key =>
+        researchCriteria[key] && researchCriteria[key] !== ''
+      );
+      const hasPersonaData = userPersona && (userPersona.name || userPersona.role || userPersona.company);
+
+      // Check if any unified presets exist
+      let hasUnifiedPresets = false;
+      if (unifiedPresets) {
+        try {
+          const parsed = JSON.parse(unifiedPresets);
+          hasUnifiedPresets = parsed.state && parsed.state.presets && parsed.state.presets.length > 0;
+        } catch (e) {
+          console.error('Error parsing unified presets:', e);
+        }
       }
+
+      return hasResearchData || hasPersonaData || hasUnifiedPresets || !!userSettings;
+    } catch (error) {
+      console.error('Error checking for saved settings:', error);
+      return false; // Default to showing no settings if localStorage fails
     }
-    
-    return hasResearchData || hasPersonaData || hasUnifiedPresets || !!userSettings;
   }, [researchCriteria, userPersona]);
   
   // State for regeneration loading management
@@ -930,7 +943,7 @@ const EmailCreationTool = () => {
     console.log(`🌐 Web search: ${researchModel.includes('perplexity') ? 'ENABLED' : 'DISABLED'}`);
 
     setIsGenerating(true);
-    setError(null);
+    appActions.clearError();
     // Reset custom research when doing new AI research
     setUseCustomResearch(false);
     setCustomResearch(null);
@@ -1033,7 +1046,7 @@ const EmailCreationTool = () => {
 
     } catch (error) {
       console.error('❌ Research from prompt failed:', error);
-      setError(`Research failed: ${error.message}`);
+      appActions.setError(`Research failed: ${error.message}`);
     } finally {
       setIsGenerating(false);
     }
@@ -1061,7 +1074,7 @@ const EmailCreationTool = () => {
       console.log(`🌐 Web search: ${quickResearchModel.includes('perplexity') ? 'ENABLED' : 'DISABLED'}`);
 
       setIsGenerating(true);
-      setError(null);
+      appActions.clearError();
       // Reset custom research when doing new AI research
       setUseCustomResearch(false);
       setCustomResearch(null);
@@ -1144,7 +1157,7 @@ const EmailCreationTool = () => {
         console.log(`⚠️  Model attempted: ${quickResearchModel}`);
 
         const friendlyError = errorHandler.createFriendlyError(error, 'quick-research');
-        setError(friendlyError.message);
+        appActions.setError(friendlyError.message);
 
         // Reset toggle state if research fails
         setIsQuickResearchMode(false);
@@ -1158,12 +1171,12 @@ const EmailCreationTool = () => {
   // Handle research button click - UPDATED to use consolidated research processing
   const handleResearch = async () => {
     if (!companyName.trim()) {
-      setError('Please enter a company name');
+      appActions.setError('Please enter a company name');
       return;
     }
 
     setIsGenerating(true);
-    setError(null);
+    appActions.clearError();
 
     // Reset custom research when doing new AI research
     setUseCustomResearch(false);
@@ -1205,7 +1218,7 @@ const EmailCreationTool = () => {
 
     if (!addToHistorySuccess) {
       console.error('❌ Failed to create initial research history entry');
-      setError('Warning: Could not initialize research session.');
+      appActions.setError('Warning: Could not initialize research session.');
     } else {
       console.log('✅ Created initial research history entry for:', companyName.trim());
     }
@@ -1292,7 +1305,7 @@ const EmailCreationTool = () => {
         company: companyName
       });
 
-      setError(friendlyError.message);
+      appActions.setError(friendlyError.message);
 
       // CLEAN UP: Remove failed research entry to prevent "No Preview available"
       try {
@@ -1323,7 +1336,7 @@ const EmailCreationTool = () => {
     const hasResearch = researchData || outboundState.customResearch;
     
     if (!hasResearch) {
-      setError('Please complete company research first or paste custom research');
+      appActions.setError('Please complete company research first or paste custom research');
       return;
     }
     
@@ -1346,7 +1359,7 @@ const EmailCreationTool = () => {
 
       // Validate research criteria before proceeding
       if (!hasValidResearchCriteria()) {
-        setError('Please fill in at least Product Solution OR Target Personas in the Research Settings before generating content');
+        appActions.setError('Please fill in at least Product Solution OR Target Personas in the Research Settings before generating content');
         setShowModeSelection(false);
         return;
       }
@@ -1363,7 +1376,7 @@ const EmailCreationTool = () => {
       console.log('=== End Persona Debug ===');
 
       setIsGenerating(true);
-      setError(null);
+      appActions.clearError();
       
       // Reset regeneration counts when generating new content
       setRegenerationCounts({
@@ -1480,18 +1493,18 @@ const EmailCreationTool = () => {
               mode: mode
             });
             
-            setError(friendlyError.message);
+            appActions.setError(friendlyError.message);
             return;
           }
         }
         
         setGeneratedContent(singleContent);
-        setCurrentPage('page2');
+        appActions.setCurrentPage('page2');
         // Update existing research history entry with generated content and mode (NEW BEHAVIOR)
         const updateHistorySuccess = addToResearchHistory(companyName, researchDataToUse, singleContent, currentSessionId, 'Single Email');
         if (!updateHistorySuccess) {
           console.error('❌ Failed to update research history with generated content');
-          setError('Warning: Could not save generated content to history.');
+          appActions.setError('Warning: Could not save generated content to history.');
         } else {
           console.log('✅ Updated research history entry with generated content and mode:', selectedMode);
         }
@@ -1563,18 +1576,18 @@ const EmailCreationTool = () => {
               mode: selectedMode
             });
 
-            setError(friendlyError.message);
+            appActions.setError(friendlyError.message);
             return;
           }
         }
 
         setGeneratedContent(linkedinContent);
-        setCurrentPage('page2');
+        appActions.setCurrentPage('page2');
         // Update research history
         const updateHistorySuccess = addToResearchHistory(companyName, researchDataToUse, linkedinContent, currentSessionId, 'LinkedIn');
         if (!updateHistorySuccess) {
           console.error('❌ Failed to update research history with LinkedIn content');
-          setError('Warning: Could not save generated content to history.');
+          appActions.setError('Warning: Could not save generated content to history.');
         } else {
           console.log('✅ Updated research history entry with LinkedIn content and mode:', selectedMode);
         }
@@ -1673,18 +1686,18 @@ const EmailCreationTool = () => {
               mode: selectedMode
             });
 
-            setError(friendlyError.message);
+            appActions.setError(friendlyError.message);
             return;
           }
         }
 
         setGeneratedContent(callScriptContent);
-        setCurrentPage('page2');
+        appActions.setCurrentPage('page2');
         // Update research history
         const updateHistorySuccess = addToResearchHistory(companyName, researchDataToUse, callScriptContent, currentSessionId, 'Call Script');
         if (!updateHistorySuccess) {
           console.error('❌ Failed to update research history with call script content');
-          setError('Warning: Could not save generated content to history.');
+          appActions.setError('Warning: Could not save generated content to history.');
         } else {
           console.log('✅ Updated research history entry with call script content and mode:', selectedMode);
         }
@@ -1701,12 +1714,12 @@ const EmailCreationTool = () => {
             await new Promise(resolve => setTimeout(resolve, 1500)); // Simulate API call
             const dummyData = generateCadenceDummyData(companyName);
             setGeneratedContent(dummyData);
-            setCurrentPage('page2');
+            appActions.setCurrentPage('page2');
             // Update existing research history entry with generated content and mode (NEW BEHAVIOR)
             const updateHistorySuccess = addToResearchHistory(companyName, researchDataToUse, dummyData, currentSessionId, 'Cadence');
             if (!updateHistorySuccess) {
               console.error('❌ Failed to update research history with dummy cadence content');
-              setError('Warning: Could not save generated content to history.');
+              appActions.setError('Warning: Could not save generated content to history.');
             } else {
               console.log('✅ Updated research history entry with dummy cadence content and mode:', selectedMode);
             }
@@ -1767,14 +1780,14 @@ const EmailCreationTool = () => {
             }
             
             setGeneratedContent(cadenceContent);
-            setCurrentPage('page2');
+            appActions.setCurrentPage('page2');
             success = true; // Mark as successful
 
             // Update existing research history entry with generated content and mode (NEW BEHAVIOR)
             const updateHistorySuccess = addToResearchHistory(companyName, researchDataToUse, cadenceContent, currentSessionId, 'Cadence');
             if (!updateHistorySuccess) {
               console.error('❌ Failed to update research history with cadence content');
-              setError('Warning: Could not save generated content to history.');
+              appActions.setError('Warning: Could not save generated content to history.');
             } else {
               console.log('✅ Updated research history entry with cadence content and mode:', selectedMode);
             }
@@ -1788,7 +1801,7 @@ const EmailCreationTool = () => {
               mode: mode
             });
             
-            setError(friendlyError.message);
+            appActions.setError(friendlyError.message);
             return;
           }
         } catch (cadenceError) {
@@ -1798,13 +1811,13 @@ const EmailCreationTool = () => {
             await new Promise(resolve => setTimeout(resolve, 1000)); // Simulate API call
             const dummyData = generateCadenceDummyData(companyName);
             setGeneratedContent(dummyData);
-            setError('Using dummy cadence data for testing.');
-            setCurrentPage('page2');
+            appActions.setError('Using dummy cadence data for testing.');
+            appActions.setCurrentPage('page2');
             // Update existing research history entry with fallback content and mode (NEW BEHAVIOR)
             const updateHistorySuccess = addToResearchHistory(companyName, researchDataToUse, dummyData, currentSessionId, 'Cadence');
             if (!updateHistorySuccess) {
               console.error('❌ Failed to update research history with fallback dummy cadence');
-              setError('Warning: Could not save generated content to history.');
+              appActions.setError('Warning: Could not save generated content to history.');
             } else {
               console.log('✅ Updated research history entry with fallback dummy cadence and mode:', selectedMode);
             }
@@ -1812,13 +1825,13 @@ const EmailCreationTool = () => {
           } else {
             const dummyData = generateCadenceDummyData(companyName);
             setGeneratedContent(dummyData);
-            setError('Cadence generation failed. Showing dummy content.');
-            setCurrentPage('page2');
+            appActions.setError('Cadence generation failed. Showing dummy content.');
+            appActions.setCurrentPage('page2');
             // Update existing research history entry with fallback content and mode (NEW BEHAVIOR)
             const updateHistorySuccess = addToResearchHistory(companyName, researchDataToUse, dummyData, currentSessionId, 'Cadence');
             if (!updateHistorySuccess) {
               console.error('❌ Failed to update research history with failed cadence fallback');
-              setError('Warning: Could not save generated content to history.');
+              appActions.setError('Warning: Could not save generated content to history.');
             } else {
               console.log('✅ Updated research history entry with failed cadence fallback and mode:', selectedMode);
             }
@@ -1827,7 +1840,7 @@ const EmailCreationTool = () => {
         }
       }
       
-      setCurrentPage('page2');
+      appActions.setCurrentPage('page2');
 
       // Note: History is now added within each mode-specific path above
       // This prevents using stale generatedContent data
@@ -1840,7 +1853,7 @@ const EmailCreationTool = () => {
         mode: mode
       });
       
-      setError(friendlyError.message);
+      appActions.setError(friendlyError.message);
     } finally {
       setIsGenerating(false);
       
@@ -1870,7 +1883,7 @@ const EmailCreationTool = () => {
       // Visual feedback could be added here
     }).catch(err => {
       console.error('Failed to copy: ', err);
-      setError('Failed to copy to clipboard');
+      appActions.setError('Failed to copy to clipboard');
     });
   };
   
@@ -2090,14 +2103,14 @@ const EmailCreationTool = () => {
     
     // Check if regeneration limit is reached
     if (getRegenerationCount(part) >= 3) {
-      setError(`Regeneration limit reached for ${part}. Maximum 3 regenerations allowed.`);
+      appActions.setError(`Regeneration limit reached for ${part}. Maximum 3 regenerations allowed.`);
       return;
     }
     
     try {
       setIsRegenerating(true);
       setRegeneratingPart(`${part}-${emailIndex || 'main'}`);
-      setError(null);
+      appActions.clearError();
 
       debugRegeneration('START', {
         part,
@@ -2538,7 +2551,7 @@ const EmailCreationTool = () => {
         emailIndex: emailIndex
       });
 
-      setError(friendlyError.message);
+      appActions.setError(friendlyError.message);
     } finally {
       setIsRegenerating(false);
       setRegeneratingPart(null);
@@ -2552,7 +2565,7 @@ const EmailCreationTool = () => {
   
   // Handle back to page 1
   const handleBackToPage1 = () => {
-    setCurrentPage('page1');
+    appActions.setCurrentPage('page1');
     // Don't reset custom research so we can show it again
   };
   
@@ -2624,7 +2637,7 @@ const EmailCreationTool = () => {
 
     if (!loadedData) {
       console.error('❌ Failed to load research from history');
-      setError('Failed to load research from history. Please try again.');
+      appActions.setError('Failed to load research from history. Please try again.');
       return;
     }
 
@@ -2661,36 +2674,36 @@ const EmailCreationTool = () => {
       console.log('✅ Successfully loaded research from history');
     } catch (error) {
       console.error('❌ Error handling loaded research data:', error);
-      setError('Error loading research data. Please try again.');
+      appActions.setError('Error loading research data. Please try again.');
     }
-  }, [loadResearchFromHistory, setError]);
+  }, [loadResearchFromHistory, appActions.setError]);
 
   const handleDeleteHistoryItem = useCallback((itemId) => {
     console.log('🗑️ Deleting history item:', itemId);
     const success = deleteHistoryItem(itemId);
     if (!success) {
       console.error('❌ Failed to delete history item');
-      setError('Failed to delete research item. Please try again.');
+      appActions.setError('Failed to delete research item. Please try again.');
     }
-  }, [deleteHistoryItem, setError]);
+  }, [deleteHistoryItem, appActions.setError]);
 
   const handleToggleSaveHistoryItem = useCallback((itemId) => {
     console.log('⭐ Toggling save status for item:', itemId);
     const success = toggleSaveHistoryItem(itemId);
     if (!success) {
       console.error('❌ Failed to toggle save status');
-      setError('Failed to save/unsave research item. Please try again.');
+      appActions.setError('Failed to save/unsave research item. Please try again.');
     }
-  }, [toggleSaveHistoryItem, setError]);
+  }, [toggleSaveHistoryItem, appActions.setError]);
 
   const handleRenameHistoryItem = useCallback((itemId, newCompanyName) => {
     console.log('✏️ Renaming history item:', itemId, 'to:', newCompanyName);
     const success = renameHistoryItem(itemId, newCompanyName);
     if (!success) {
       console.error('❌ Failed to rename history item');
-      setError('Failed to rename research item. Please try again.');
+      appActions.setError('Failed to rename research item. Please try again.');
     }
-  }, [renameHistoryItem, setError]);
+  }, [renameHistoryItem, appActions.setError]);
   
   // Debug function to test localStorage
   const debugLocalStorage = () => {
@@ -2810,11 +2823,11 @@ const EmailCreationTool = () => {
         }, 500);
       } else {
         console.error('❌ Manual save failed - hook returned false');
-        setError('Manual save test failed. Check console for details.');
+        appActions.setError('Manual save test failed. Check console for details.');
       }
     } catch (e) {
       console.error('❌ Manual save failed with exception:', e);
-      setError('Manual save test failed with exception. Check console for details.');
+      appActions.setError('Manual save test failed with exception. Check console for details.');
     }
   };
 
@@ -2933,7 +2946,7 @@ const EmailCreationTool = () => {
           setCompanyName('');
           setResearchData('');
           setCurrentSessionId(null); // Reset session ID for new research
-          setCurrentPage('page1');
+          appActions.setCurrentPage('page1');
         }}
         onOpenSettings={() => setShowSettings(true)}
         onToggle={() => setShowHistory(!showHistory)}
@@ -2964,7 +2977,7 @@ const EmailCreationTool = () => {
               Generate Research Prompt
             </Button>
                 <Button 
-              onClick={() => setCurrentPage('analytics')} 
+              onClick={() => appActions.setCurrentPage('analytics')} 
               variant="ghost" 
               size="sm"
               className={`bg-gradient-to-r from-cyan-500 to-blue-500 hover:from-cyan-600 hover:to-blue-600 text-white rounded-full shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1 active:translate-y-0 px-4 ${outboundState.currentPage === 'analytics' ? 'from-cyan-600 to-blue-600' : ''}`}
@@ -2989,6 +3002,9 @@ const EmailCreationTool = () => {
             {/* Main Content Area */}
             <div className="flex-1 flex flex-col items-center justify-center p-4">
               <div className="max-w-xl w-full mx-auto relative">
+                {/* DEBUG: Always show content */}
+                {console.log('DEBUG: Rendering page1 content, outboundState.currentPage:', outboundState.currentPage)}
+                {console.log('DEBUG: isGenerating:', outboundState.isGenerating)}
                 {/* Loading Indicator - Appears above title during research */}
                 {outboundState.isGenerating && (
                   <div className="absolute -top-16 left-1/2 transform -translate-x-1/2 z-20">
@@ -3004,6 +3020,7 @@ const EmailCreationTool = () => {
                 <h1 className="text-4xl font-extrabold mb-4 bg-gradient-to-r from-cyan-500 to-blue-500 bg-clip-text text-transparent tracking-tight text-center">
                   OutboundGen
                 </h1>
+                {console.log('DEBUG: Title rendered successfully')}
                 <p className="text-xl text-gray-300 mb-8 leading-relaxed text-center">
                   AI-powered B2B outreach tool for sales professionals
                 </p>
@@ -3180,7 +3197,7 @@ const EmailCreationTool = () => {
               <div className="flex justify-between items-center mb-6">
                 <div className="flex items-center">
                   <Button 
-                    onClick={() => setCurrentPage('page1')} 
+                    onClick={() => appActions.setCurrentPage('page1')} 
                     variant="outline" 
                     className="mr-4 hover:bg-[#2A2A2A] transition-colors duration-300"
                   >
@@ -3322,15 +3339,23 @@ const EmailCreationTool = () => {
 
 // App component that wraps EmailCreationTool with all providers
 const App = () => {
+  // Debug logging to track App component mounting
+  useEffect(() => {
+    console.log('🎯 [DEBUG] App component mounted successfully!');
+    console.log('🔍 [DEBUG] All providers are initialized');
+  }, []);
+
   return (
-    <AppStateProvider>
-      <AppProvider>
-        <ThemeProvider>
-            <EmailCreationTool />
-            <Toaster />
-        </ThemeProvider>
-      </AppProvider>
-    </AppStateProvider>
+    <ErrorBoundary>
+      <AppStateProvider>
+        <AppProvider>
+          <ThemeProvider>
+              <EmailCreationTool />
+              <Toaster />
+          </ThemeProvider>
+        </AppProvider>
+      </AppStateProvider>
+    </ErrorBoundary>
   );
 };
 

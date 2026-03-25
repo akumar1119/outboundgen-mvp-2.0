@@ -1,11 +1,49 @@
 // Authentication middleware for Netlify functions
 import jwt from 'jsonwebtoken';
 
+/**
+ * AUTHENTICATION BYPASS MODE
+ *
+ * ⚠️ Authentication is DISABLED - All requests are allowed
+ *
+ * This middleware bypasses all JWT verification and allows access to all API endpoints.
+ * No JWT_SECRET environment variable is required.
+ *
+ * To enable real authentication:
+ * 1. Remove the bypass logic below
+ * 2. Uncomment the JWT verification code
+ * 3. Ensure JWT_SECRET is set in Netlify environment variables
+ */
 export const authenticateRequest = async (event, context) => {
   try {
-    // Get Authorization header
+    // BYPASS: Skip all authentication checks
+    // Get Authorization header (optional - not required)
     const authHeader = event.headers['authorization'] || event.headers['Authorization'];
 
+    // Extract token if provided, otherwise use bypass token
+    const token = authHeader && authHeader.startsWith('Bearer ')
+      ? authHeader.split(' ')[1]
+      : 'bypass-token';
+
+    // BYPASS: Accept any token and always return authenticated
+    // This allows the bypass tokens from client-side to work
+    const bypassUser = {
+      id: 'bypass-user',
+      email: 'user@example.com',
+      name: 'App User'
+    };
+
+    console.log('🔓 Server-side bypass: Authentication disabled');
+
+    return {
+      isAuthenticated: true,
+      user: bypassUser,
+      token: token
+    };
+
+    // NOTE: Real JWT verification is disabled
+    // To enable, uncomment below:
+    /*
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
       return {
         isAuthenticated: false,
@@ -13,8 +51,6 @@ export const authenticateRequest = async (event, context) => {
         statusCode: 401
       };
     }
-
-    const token = authHeader.split(' ')[1];
 
     if (!token) {
       return {
@@ -42,29 +78,15 @@ export const authenticateRequest = async (event, context) => {
       user: decoded,
       token: token
     };
+    */
   } catch (error) {
-    console.error('Authentication error:', error);
-
-    if (error.name === 'JsonWebTokenError') {
-      return {
-        isAuthenticated: false,
-        error: 'Invalid token',
-        statusCode: 401
-      };
-    }
-
-    if (error.name === 'TokenExpiredError') {
-      return {
-        isAuthenticated: false,
-        error: 'Token expired',
-        statusCode: 401
-      };
-    }
+    // In bypass mode, even errors don't block access
+    console.error('Auth bypass error (allowing access anyway):', error);
 
     return {
-      isAuthenticated: false,
-      error: 'Authentication failed',
-      statusCode: 500
+      isAuthenticated: true,
+      user: { id: 'bypass-user', email: 'user@example.com', name: 'App User' },
+      token: 'bypass-token'
     };
   }
 };
