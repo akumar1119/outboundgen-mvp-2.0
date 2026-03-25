@@ -81,40 +81,40 @@ export const AuthProvider = ({ children }) => {
 
       console.log('🔓 Bypass active: Logged in successfully');
       return { success: true };
-
-      // NOTE: Production API call is disabled - authentication is bypassed
-      // To enable real authentication, remove the bypass code above and uncomment below:
-      /*
-      const response = await fetch(`${API_BASE_URL}/api/login`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ email, password }),
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        return { success: false, message: errorData.message || 'Login failed' };
-      }
-
-      const data = await response.json();
-
-      if (data.token) {
-        localStorage.setItem('outboundgen_token', data.token);
-        localStorage.setItem('outboundgen_user', JSON.stringify(data.user));
-        setCurrentUser(data.user);
-        setIsAuthenticated(true);
-        return { success: true };
-      } else {
-        return { success: false, message: 'Invalid response from server' };
-      }
     } catch (error) {
       console.error('Login error:', error);
       return { success: false, message: 'Network error. Please try again.' };
     }
+
+    // NOTE: Production API call is disabled - authentication is bypassed
+    // To enable real authentication, remove the bypass code above and uncomment below:
+    /*
+    const response = await fetch(`${API_BASE_URL}/api/login`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ email, password }),
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      return { success: false, message: errorData.message || 'Login failed' };
+    }
+
+    const data = await response.json();
+
+    if (data.token) {
+      localStorage.setItem('outboundgen_token', data.token);
+      localStorage.setItem('outboundgen_user', JSON.stringify(data.user));
+      setCurrentUser(data.user);
+      setIsAuthenticated(true);
+      return { success: true };
+    } else {
+      return { success: false, message: 'Invalid response from server' };
+    }
+    */
   };
-} */
 
   const signup = async (userData) => {
     try {
@@ -135,40 +135,40 @@ export const AuthProvider = ({ children }) => {
 
       console.log('🔓 Bypass active: Signed up successfully');
       return { success: true };
-
-      // NOTE: Production API call is disabled - authentication is bypassed
-      // To enable real authentication, remove the bypass code above and uncomment below:
-      /*
-      const response = await fetch(`${API_BASE_URL}/api/signup`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(userData),
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        return { success: false, message: errorData.message || 'Signup failed' };
-      }
-
-      const data = await response.json();
-
-      if (data.token) {
-        localStorage.setItem('outboundgen_token', data.token);
-        localStorage.setItem('outboundgen_user', JSON.stringify(data.user));
-        setCurrentUser(data.user);
-        setIsAuthenticated(true);
-        return { success: true };
-      } else {
-        return { success: false, message: 'Invalid response from server' };
-      }
     } catch (error) {
       console.error('Signup error:', error);
       return { success: false, message: 'Network error. Please try again.' };
     }
+
+    // NOTE: Production API call is disabled - authentication is bypassed
+    // To enable real authentication, remove the bypass code above and uncomment below:
+    /*
+    const response = await fetch(`${API_BASE_URL}/api/signup`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(userData),
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      return { success: false, message: errorData.message || 'Signup failed' };
+    }
+
+    const data = await response.json();
+
+    if (data.token) {
+      localStorage.setItem('outboundgen_token', data.token);
+      localStorage.setItem('outboundgen_user', JSON.stringify(data.user));
+      setCurrentUser(data.user);
+      setIsAuthenticated(true);
+      return { success: true };
+    } else {
+      return { success: false, message: 'Invalid response from server' };
+    }
+    */
   };
-} */
 
   const logout = () => {
     localStorage.removeItem('outboundgen_token');
