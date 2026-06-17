@@ -672,7 +672,21 @@ const SettingsPage = ({
 
             </div>
           </div>
+
+        {/* Footer with Save Button */}
+        <div className="flex justify-end gap-3 pt-6 mt-6 border-t border-white/10">
+          <Button
+            onClick={handleSave}
+            className="bg-gradient-to-r from-cyan-500 to-blue-500 hover:from-cyan-600 hover:to-blue-600 text-white px-6 py-2 rounded-lg flex items-center gap-2"
+          >
+            <Save className="w-4 h-4" />
+            Save Settings
+          </Button>
+        </div>
       </div>
+
+      {/* Save Preset Popover — rendered so handleSave's preset flow has UI */}
+      <SavePresetPopover />
     </div>
   );
 };

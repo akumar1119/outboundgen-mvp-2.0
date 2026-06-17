@@ -1,26 +1,17 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 
 /**
- * AuthContext - Authentication Provider (BYPASS MODE)
+ * AuthContext - Authentication Provider
  *
- * ⚠️ AUTHENTICATION IS CURRENTLY DISABLED
+ * Real authentication against MongoDB via Vercel serverless functions
+ * (/api/login, /api/signup). JWT token stored in localStorage.
  *
- * This provider allows access without requiring login/signup.
- * Auto-authentication happens on app load.
- *
- * To enable real authentication:
- * 1. Remove the auto-auth bypass in useEffect (lines 23-48)
- * 2. Uncomment the real API call code in login() function
- * 3. Uncomment the real API call code in signup() function
- * 4. Ensure MongoDB and JWT_SECRET are configured in Netlify
+ * In production (Vercel), frontend and /api are on the same origin,
+ * so relative URLs work. In dev, VITE_PROXY or full URL is needed —
+ * but since CRA dev server proxies /api via craco.config.js, relative works there too.
  */
 
 const AuthContext = createContext();
-
-// Add API base URL constant
-const API_BASE_URL = process.env.NODE_ENV === 'production'
-  ? '' // Use relative URL in production
-  : 'http://localhost:5001'; // Use localhost:5001 in development
 
 export const useAuth = () => {
   const context = useContext(AuthContext);
@@ -35,139 +26,78 @@ export const AuthProvider = ({ children }) => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [loading, setLoading] = useState(true);
 
-  // AUTO-AUTHENTICATION: Bypass login requirement
-  // Automatically creates a user session on app load (no login required)
+  // Restore session from localStorage on app load
   useEffect(() => {
     const token = localStorage.getItem('outboundgen_token');
     const user = localStorage.getItem('outboundgen_user');
 
     if (token && user) {
-      // Existing session found
-      setCurrentUser(JSON.parse(user));
-      setIsAuthenticated(true);
-    } else {
-      // No session found - create one automatically (bypass mode)
-      const mockUser = {
-        id: 'bypass-user',
-        email: 'user@example.com',
-        name: 'App User',
-      };
-      const mockToken = 'bypass-token-' + Date.now();
-
-      localStorage.setItem('outboundgen_token', mockToken);
-      localStorage.setItem('outboundgen_user', JSON.stringify(mockUser));
-      setCurrentUser(mockUser);
-      setIsAuthenticated(true);
-      console.log('🔓 Auto-authentication: User session created (no login required)');
+      try {
+        setCurrentUser(JSON.parse(user));
+        setIsAuthenticated(true);
+      } catch (e) {
+        // Corrupt storage — clear it
+        localStorage.removeItem('outboundgen_token');
+        localStorage.removeItem('outboundgen_user');
+      }
     }
     setLoading(false);
   }, []);
-  
+
   const login = async (email, password) => {
     try {
-      // BYPASS: Skip API call and accept any credentials (no authentication required)
-      const mockUser = {
-        id: 'bypass-user',
-        email: email || 'user@example.com',
-        name: 'App User',
-      };
+      const response = await fetch('/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password })
+      });
 
-      const mockToken = 'bypass-token-' + Date.now();
+      const data = await response.json();
 
-      localStorage.setItem('outboundgen_token', mockToken);
-      localStorage.setItem('outboundgen_user', JSON.stringify(mockUser));
-      setCurrentUser(mockUser);
-      setIsAuthenticated(true);
+      if (!response.ok) {
+        return { success: false, message: data.error || 'Login failed' };
+      }
 
-      console.log('🔓 Bypass active: Logged in successfully');
-      return { success: true };
+      if (data.token) {
+        localStorage.setItem('outboundgen_token', data.token);
+        localStorage.setItem('outboundgen_user', JSON.stringify(data.user));
+        setCurrentUser(data.user);
+        setIsAuthenticated(true);
+        return { success: true };
+      }
+      return { success: false, message: 'Invalid response from server' };
     } catch (error) {
       console.error('Login error:', error);
       return { success: false, message: 'Network error. Please try again.' };
     }
-
-    // NOTE: Production API call is disabled - authentication is bypassed
-    // To enable real authentication, remove the bypass code above and uncomment below:
-    /*
-    const response = await fetch(`${API_BASE_URL}/api/login`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ email, password }),
-    });
-
-    if (!response.ok) {
-      const errorData = await response.json();
-      return { success: false, message: errorData.message || 'Login failed' };
-    }
-
-    const data = await response.json();
-
-    if (data.token) {
-      localStorage.setItem('outboundgen_token', data.token);
-      localStorage.setItem('outboundgen_user', JSON.stringify(data.user));
-      setCurrentUser(data.user);
-      setIsAuthenticated(true);
-      return { success: true };
-    } else {
-      return { success: false, message: 'Invalid response from server' };
-    }
-    */
   };
 
   const signup = async (userData) => {
     try {
-      // BYPASS: Skip API call and accept any signup (no authentication required)
-      const mockUser = {
-        id: 'bypass-user-' + Date.now(),
-        email: userData.email || 'user@example.com',
-        name: userData.name || 'App User',
-        company: userData.company || '',
-      };
+      const response = await fetch('/api/signup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(userData)
+      });
 
-      const mockToken = 'bypass-token-' + Date.now();
+      const data = await response.json();
 
-      localStorage.setItem('outboundgen_token', mockToken);
-      localStorage.setItem('outboundgen_user', JSON.stringify(mockUser));
-      setCurrentUser(mockUser);
-      setIsAuthenticated(true);
+      if (!response.ok) {
+        return { success: false, message: data.error || 'Signup failed' };
+      }
 
-      console.log('🔓 Bypass active: Signed up successfully');
-      return { success: true };
+      if (data.token) {
+        localStorage.setItem('outboundgen_token', data.token);
+        localStorage.setItem('outboundgen_user', JSON.stringify(data.user));
+        setCurrentUser(data.user);
+        setIsAuthenticated(true);
+        return { success: true };
+      }
+      return { success: false, message: 'Invalid response from server' };
     } catch (error) {
       console.error('Signup error:', error);
       return { success: false, message: 'Network error. Please try again.' };
     }
-
-    // NOTE: Production API call is disabled - authentication is bypassed
-    // To enable real authentication, remove the bypass code above and uncomment below:
-    /*
-    const response = await fetch(`${API_BASE_URL}/api/signup`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(userData),
-    });
-
-    if (!response.ok) {
-      const errorData = await response.json();
-      return { success: false, message: errorData.message || 'Signup failed' };
-    }
-
-    const data = await response.json();
-
-    if (data.token) {
-      localStorage.setItem('outboundgen_token', data.token);
-      localStorage.setItem('outboundgen_user', JSON.stringify(data.user));
-      setCurrentUser(data.user);
-      setIsAuthenticated(true);
-      return { success: true };
-    } else {
-      return { success: false, message: 'Invalid response from server' };
-    }
-    */
   };
 
   const logout = () => {
@@ -176,16 +106,16 @@ export const AuthProvider = ({ children }) => {
     setCurrentUser(null);
     setIsAuthenticated(false);
   };
-  
+
   const value = {
     currentUser,
     isAuthenticated,
     loading,
     login,
     signup,
-    logout,
+    logout
   };
-  
+
   return (
     <AuthContext.Provider value={value}>
       {children}

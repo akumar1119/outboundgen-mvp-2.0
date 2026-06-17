@@ -74,7 +74,13 @@ export const MODEL_NAMES = {
 };
 
 export const TONE_INSTRUCTIONS = {
-  // Original tone mappings
+  // v2 tones — the 4 directives used by the rewritten prompts
+  "Direct / Challenger": "Write like someone who has seen this problem a hundred times and already knows the answer. Do not soften language. Short sentences. No hedging. Make them feel slightly called out — in a good way.",
+  "Consultative / Advisory": "Write as a peer who happens to have relevant experience. Ask an implicit question with your opener. Use \"usually,\" \"often,\" and \"in my experience\" sparingly. Never preachy. Curious, not pushy.",
+  "Warm / Conversational": "Write like a LinkedIn mutual who did their homework. Light, readable, no corporate tone. One short sentence can stand alone as a paragraph. Contractions are fine.",
+  "Data-Driven / Credibility": "Lead with a number or insight that feels like insider knowledge. Every claim needs a reference — a stat, a company name, a timeframe. Be specific or say nothing.",
+
+  // Legacy tones — kept for backward compatibility with old code paths
   professional: "Write in a professional, formal tone suitable for business communication. Use industry-appropriate terminology and maintain a respectful, polished demeanor.",
   casual: "Write in a casual, friendly tone. Use conversational language and a relaxed style that feels natural and approachable.",
   persuasive: "Write in a persuasive tone that encourages action. Use compelling language, clear benefits, and strategic calls-to-action.",
@@ -96,6 +102,23 @@ export const TONE_INSTRUCTIONS = {
   "Storytelling / Relatable": "Use narrative approach with relatable examples. Tell stories that illustrate value propositions and create emotional connection.",
   "Urgent / Time-Sensitive": "Create appropriate urgency. Use time-sensitive language. Focus on immediate opportunities and limited-time benefits without being pushy."
 };
+
+// v2 tone directives — used by rewritten prompts (singleEmail, cadence, linkedin).
+// Four voices, each with concrete writing guidance (not just a label).
+export const TONE_DIRECTIVES = {
+  "Direct / Challenger": "Write like someone who has seen this problem a hundred times and already knows the answer. Do not soften language. Short sentences. No hedging. Make them feel slightly called out — in a good way.",
+  "Consultative / Advisory": "Write as a peer who happens to have relevant experience. Ask an implicit question with your opener. Use \"usually,\" \"often,\" and \"in my experience\" sparingly. Never preachy. Curious, not pushy.",
+  "Warm / Conversational": "Write like a LinkedIn mutual who did their homework. Light, readable, no corporate tone. One short sentence can stand alone as a paragraph. Contractions are fine.",
+  "Data-Driven / Credibility": "Lead with a number or insight that feels like insider knowledge. Every claim needs a reference — a stat, a company name, a timeframe. Be specific or say nothing."
+};
+
+// Ordered list of v2 tones for UI rendering
+export const TONE_OPTIONS_V2 = [
+  { id: 'Direct / Challenger', name: 'Direct / Challenger' },
+  { id: 'Consultative / Advisory', name: 'Consultative / Advisory' },
+  { id: 'Warm / Conversational', name: 'Warm / Conversational' },
+  { id: 'Data-Driven / Credibility', name: 'Data-Driven / Credibility' }
+];
 export const EXTRACTION_FORMATS = {
   MARKDOWN: 'markdown',
   JSON: 'json',

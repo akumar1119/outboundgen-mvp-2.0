@@ -12,36 +12,24 @@ const ToneSelectionDialog = ({
   currentTone,
   generationMode // Single Email, LinkedIn, Call Script, Cadence Campaign
 }) => {
-  const [selectedTone, setSelectedTone] = useState(currentTone || 'Professional & Formal');
+  const [selectedTone, setSelectedTone] = useState(currentTone || 'Direct / Challenger');
   const [customToneInput, setCustomToneInput] = useState('');
 
   // Reset selected tone and custom input when dialog opens
   useEffect(() => {
     if (isOpen) {
-      setSelectedTone(currentTone || 'Professional & Formal');
+      setSelectedTone(currentTone || 'Direct / Challenger');
       setCustomToneInput('');
     }
   }, [isOpen, currentTone]);
 
   const handleConfirm = useCallback(() => {
-    let finalTone = selectedTone;
-
-    // Handle custom tone validation
-    if (selectedTone === 'Custom') {
-      if (customToneInput.trim().length < 10) {
-        // Fall back to default with warning
-        finalTone = 'Professional & Formal';
-      } else {
-        // Use custom input as instruction
-        finalTone = customToneInput.trim();
-      }
-    }
-
+    // v2: no custom-tone path — selectedTone is always one of the 4 directive ids.
     if (onToneSelected) {
-      onToneSelected(finalTone);
+      onToneSelected(selectedTone);
     }
     onClose();
-  }, [selectedTone, customToneInput, onToneSelected, onClose]);
+  }, [selectedTone, onToneSelected, onClose]);
 
   const handleCancel = useCallback(() => {
     // User cancels - proceed with current tone

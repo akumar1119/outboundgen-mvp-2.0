@@ -43,7 +43,8 @@ import { processResearch } from './api/research.js';
 // import apiCall from './utils/api.js'; // Unused - removed
 // Import components
 // import Sidebar from './components/Sidebar.jsx'; // LEGACY - Deactivated
-// import ToneSelector from './components/ToneSelector.jsx'; // LEGACY - Deactivated
+// import ToneSelector from './components/ToneSelector.jsx'; // LEGACY - Deactivated (ToneSelectionDialog below is the active path)
+import ToneSelectionDialog from './components/ToneSelectionDialog.jsx'; // v2: tone picker before content generation
 // import PersonaEditor from './components/PersonaEditor.jsx'; // LEGACY - Deactivated
 import OutputViewer from './components/OutputViewer.jsx';
 import BatchProcessor from './components/BatchProcessor.jsx';
@@ -181,7 +182,7 @@ import { debugSignupDataFlow, simulateSignupData, clearSignupData, validateDataF
 // Temporary feature flag
 const USE_OPTIMIZED_GENERATOR = true;
 // Flag to toggle between real API calls and dummy data for testing
-const USE_DUMMY_DATA = true; // Force enable dummy data for testing
+const USE_DUMMY_DATA = false; // Disabled for Thursday demo — live Z.ai calls
 
 
 
@@ -380,8 +381,11 @@ const EmailCreationTool = () => {
   const quickResearchModel = researchModel; // Use the same model for consistency
   const contentModel = config.getSafeModel(toneAndModels?.contentGenerationModel, 'content');
   
-  // These are now available from the main context
-  const tone = ''; // Tone removed - always empty string for backward compatibility
+  // Tone state — v2. Selected via ToneSelectionDialog before content generation.
+  // Call Script skips the dialog (generated directly with default tone).
+  const [tone, setTone] = useState('Direct / Challenger');
+  const [showToneDialog, setShowToneDialog] = useState(false);
+  const [pendingContentType, setPendingContentType] = useState(null); // 'Single Email' | 'LinkedIn' | 'Cadence' | 'Call Script'
 
   // Data transformation function to use the simplified 4-field system
   const transformResearchDataForGeneration = useCallback(() => {
@@ -1344,7 +1348,37 @@ const EmailCreationTool = () => {
     setShowModeSelection(true);
   };
 
-  const handleGenerateWithMode = async (selectedMode) => {
+  // v2 flow: content-type picker → tone dialog (for Email/LinkedIn/Cadence) → generate.
+  // Call Script skips tone and generates directly.
+  const handleGenerateWithMode = (selectedMode) => {
+    if (selectedMode === 'Call Script') {
+      // No tone selection for call scripts — generate immediately
+      executeGenerateWithMode(selectedMode);
+      return;
+    }
+    // Email / LinkedIn / Cadence → open tone dialog first
+    setPendingContentType(selectedMode);
+    setShowToneDialog(true);
+    setShowModeSelection(false);
+  };
+
+  // Called after tone is selected in the dialog (or directly for Call Script)
+  const handleToneSelected = (selectedTone) => {
+    setTone(selectedTone);
+    setShowToneDialog(false);
+    if (pendingContentType) {
+      const mode = pendingContentType;
+      setPendingContentType(null);
+      executeGenerateWithMode(mode);
+    }
+  };
+
+  const handleToneDialogCancel = () => {
+    setShowToneDialog(false);
+    setPendingContentType(null);
+  };
+
+  const executeGenerateWithMode = async (selectedMode) => {
     const startTime = Date.now();
     let success = false;
     let tokensUsed = 0;
@@ -3241,6 +3275,15 @@ const EmailCreationTool = () => {
       />
 
         
+      {/* v2 Tone Selection Dialog — opens after content type picked (except Call Script) */}
+      <ToneSelectionDialog
+        isOpen={showToneDialog}
+        onClose={handleToneDialogCancel}
+        onToneSelected={handleToneSelected}
+        currentTone={tone}
+        generationMode={pendingContentType || 'Content'}
+      />
+
       {/* Mode Selection Dialog */}
       {showModeSelection && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center">

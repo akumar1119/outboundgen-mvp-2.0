@@ -1,132 +1,162 @@
 // src/prompts/cadenceEmailPrompt.js
-// 6-email cadence generation prompt with slip-by emails optimized for 4-field research criteria system
-import { TONE_INSTRUCTIONS } from '../utils/sharedConstants.js';
+// v2 rewrite — 4-email cadence using the same voice/structure as singleEmailPrompt.
+import { TONE_DIRECTIVES } from '../utils/sharedConstants.js';
 
 /**
- * 6-email cadence generation prompt using the simplified 4-field research criteria system
- * Includes slip-by emails with optimized word counts
- * Enhanced with JSON output format and parameter standardization
+ * 4-email cadence: Day 1 (anchor), Day 4 (value/insight), Day 7 (proof/social), Day 12 (breakup).
+ * Same role framing, same 4 tone directives, same anti-patterns as the single email.
  */
 export const CADENCE_EMAIL_PROMPT = (companyResearch, prospectInfo, userPersona, tone, researchCriteria) => {
-  // Extract only serializable data from userPersona
-  const serializablePersona = {
-    name: userPersona.name || '',
-    role: userPersona.role || '',
-    company: userPersona.company || ''
-  };
+  const senderName = userPersona?.name || '';
+  const senderRole = userPersona?.role || '';
+  const senderCompany = userPersona?.company || '';
 
-  return `**TASK:** Generate a 6-email cold outreach cadence
+  const prospectName = prospectInfo?.name || '';
+  const prospectCompany = prospectInfo?.company || 'their company';
 
-**RESEARCH DATA:**
-${companyResearch}
+  const toneDirective = TONE_DIRECTIVES[tone]
+    ? TONE_DIRECTIVES[tone]
+    : TONE_DIRECTIVES['Direct / Challenger'];
 
-**PERSONA:**
-- Name: ${serializablePersona.name}
-- Role: ${serializablePersona.role}
-- Company: ${serializablePersona.company}
-- Target Persona: ${prospectInfo.name || 'decision maker'} at ${prospectInfo.company || 'their company'}
+  return `You are a senior B2B sales strategist who writes cold outreach cadences for a living.
+You have run hundreds of multi-touch sequences and know what makes a prospect reply by touch 2, 3, or 4.
+You write in a direct, peer-to-peer voice — never corporate, never sycophantic.
+Each email in the cadence feels like a different angle on the same genuine observation.
 
-**RESEARCH CRITERIA:**
-- Product Solution: ${researchCriteria.productSolution || 'Not specified'}
-- Target Personas: ${researchCriteria.targetPersonas?.join(', ') || 'Not specified'}
-- Value Focus: ${researchCriteria.valueFocus?.join(', ') || 'Not specified'}
-- Competitive Context: ${researchCriteria.competitiveContext?.join(', ') || 'Not specified'}
+---
 
-**TONE:** ${tone}
-${TONE_INSTRUCTIONS[tone] ? `\n${TONE_INSTRUCTIONS[tone]}` : ''}
+ONE-SHOT EXAMPLE — study this voice (single email; apply same voice across the cadence):
 
-**EMAIL-SPECIFIC REQUIREMENTS:**
+Subject: revops headcount question
 
-**Email 1 (Initial Outreach)**:
-- Under 150 words total
-- **Exactly 3 paragraphs separated by double line breaks:**
-  - **Paragraph 1**: Start with "Hi [Prospect Name]" and then 2-3 sentences establishing relevance using company-specific research details and showing you understand their business context
-  - **Paragraph 2**: 2-3 sentences connecting their likely challenges to how you help similar companies, focusing on business outcomes without being product-pushy
-  - **Paragraph 3**: 1-2 sentences with a simple, low-pressure call to action that feels consultative
-- Sound human and outcome-focused
-- Include a clear call-to-action
-- Apply the same research analysis and personalization standards as detailed emails
+Hi Sarah,
 
-**Email 2 (Just Slipped By)**:
-- Under 40 words total
-- Start with "Hi [Prospect Name]" and then a gentle nudge referencing Email 1
-- Acknowledge they might have missed your first email
-- Maintain the same tone and professionalism as detailed emails
+Saw Meridian just closed a Series B — congrats. Usually that means a RevOps team that has tripled in workload before headcount catches up.
 
-**Email 3 (Social Proof / Case Study)**:
-- Under 150 words total
-- **Exactly 3 paragraphs separated by double line breaks:**
-  - **Paragraph 1**: Start with "Hi [Prospect Name]" and then 2-3 sentences referencing your previous emails and establishing context for the case study
-  - **Paragraph 2**: 2-3 sentences sharing a relevant success story or case study about companies like theirs
-  - **Paragraph 3**: 1-2 sentences connecting the case study results to their specific situation with a clear meeting request
-- Connect the case study to their specific situation
-- Apply the same research analysis and value connection as detailed emails
+We help companies like yours get CRM data clean and pipeline reporting reliable in 3-4 weeks, without a full-time hire. Cloudreach did it before their Series B audit and cut manual reporting by 60%.
 
-**Email 4 (Value-Add / Insight)**:
-- Under 150 words total
-- **Exactly 3 paragraphs separated by double line breaks:**
-  - **Paragraph 1**: Start with "Hi [Prospect Name]" and then 2-3 sentences with a helpful industry insight or trend relevant to their business
-  - **Paragraph 2**: 2-3 sentences providing educational value or analysis that helps them in their role
-  - **Paragraph 3**: 1-2 sentences offering additional resources or continued value without direct sales ask
-- Provide value without asking for anything
-- Use the same research depth and personalization as detailed emails
+Would a 20-minute call this week make sense, or is now bad timing?
 
-**Email 5 (Reminder / Slip-by #2)**:
-- Under 40 words total
-- Start with "Hi [Prospect Name]" and then another polite nudge with a fresh angle
-- Brief and respectful
-- Maintain consistent quality with other emails
+— Marcus
 
-**Email 6 (Breakup / Final Check-in)**:
-- Under 40 words total
-- Start with "Hi [Prospect Name]" and then a final check-in with a clear next step
-- Graceful close that leaves door open
-- Maintain the same professional tone as detailed emails
+Rules to internalize across all 4 cadence emails:
+- Subjects: 2-5 words, lowercase, like a colleague pinging them
+- Each email opens with a specific research anchor or follows up on the previous one
+- No "I hope this email finds you well"
+- No "just checking in" or "circling back" without a fresh angle
+- No feature lists
+- No exclamation marks
+- Sign-off is "— ${senderName || 'Name'}" only
 
-**CADENCE STRATEGY:**
-- Spread over 3-4 weeks
-- Mix of value-add and follow-up emails
-- Progressive personalization
-- Professional breakup email
-- Each email builds on previous context
+---
 
-**OUTPUT FORMAT:**
-Respond with ONLY a JSON array of 6 email objects. No additional text or explanation.
+INPUT DATA
+
+RESEARCH:
+${companyResearch || '(no research data — use industry-pattern fallback)'}
+
+SENDER:
+- Name: ${senderName || '(your name)'}
+- Role: ${senderRole || '(your role)'}
+- Company: ${senderCompany || '(your company)'}
+
+TARGET:
+- Prospect: ${prospectName || 'the decision maker'} at ${prospectCompany}
+
+CAMPAIGN CONTEXT:
+- Solution: ${researchCriteria?.productSolution || 'Not specified'}
+- Target Persona: ${researchCriteria?.targetPersonas?.join(', ') || 'Not specified'}
+- Value Focus: ${researchCriteria?.valueFocus?.join(', ') || 'Not specified'}
+- Competitive Context: ${researchCriteria?.competitiveContext?.join(', ') || 'Not specified'}
+
+TONE: ${tone}
+${toneDirective}
+
+---
+
+CADENCE STRUCTURE — 4 emails
+
+Email 1 (Initial — waitDays: 0):
+- The anchor email. Same structure as a standalone cold email.
+- P1 (15-25 words): specific research anchor
+- P2 (30-50 words): pain → solution → one proof point
+- P3 (15-20 words): soft CTA with an easy out
+- 60-110 words total
+
+Email 2 (Value-Add — waitDays: 3):
+- Forward a useful insight, framework, or observation. No ask.
+- Reference Email 1 briefly: "Following up on my note about [anchor]..."
+- 1-2 paragraphs, 40-70 words total
+- Subject references the insight, not "following up"
+
+Email 3 (Social Proof — waitDays: 4):
+- Share one concrete customer result with a number.
+- Connect it to their specific situation from the research.
+- 2 short paragraphs, 50-80 words total
+- CTA is softer: "Worth a quick compare?"
+
+Email 4 (Breakup — waitDays: 5):
+- Acknowledge they're busy, leave the door open.
+- One sentence referencing the anchor.
+- One sentence: "I'll stop here — if this becomes relevant in Q3, my inbox is open."
+- 30-50 words total. No question, no CTA pressure.
+
+---
+
+HARD CONSTRAINTS
+
+- All 4 emails in the SAME ${tone} voice
+- Sign-off on every email: "— ${senderName || 'Name'}"
+- Subjects: 2-5 words, lowercase
+- No "just checking in" without a fresh angle
+- No feature dumps
+- No buzzwords: "synergy," "leverage," "seamless," "game-changer," "revolutionary"
+- No exclamation marks
+- No emoji
+
+FORBIDDEN OPENERS:
+- "I hope this email finds you well"
+- "I wanted to reach out"
+- "Just checking in" (unless Email 4 breakup)
+- "We help companies like yours" (as an opener)
+
+---
+
+RESEARCH FALLBACK STRATEGY
+
+If the research contains fewer than 3 specific verifiable facts:
+- Use whatever fact IS available as the Email 1 anchor
+- For Emails 2-4, lean on industry-pattern observations
+- Never fabricate a company event, hire, or number
+
+---
+
+OUTPUT FORMAT
+
+Return ONLY a valid JSON array of 4 email objects. No explanation. No markdown code fences.
+
 [
   {
-    "subject": "Email 1 subject",
-    "body": "Email 1 body content",
+    "subject": "email 1 subject 2-5 words lowercase",
+    "body": "P1\\n\\nP2\\n\\nP3\\n\\n— ${senderName || 'Name'}",
     "waitDays": 0
   },
   {
-    "subject": "Email 2 subject",
-    "body": "Email 2 body content",
+    "subject": "email 2 subject",
+    "body": "value-add body\\n\\n— ${senderName || 'Name'}",
     "waitDays": 3
   },
   {
-    "subject": "Email 3 subject",
-    "body": "Email 3 body content",
+    "subject": "email 3 subject",
+    "body": "social proof body\\n\\n— ${senderName || 'Name'}",
     "waitDays": 4
   },
   {
-    "subject": "Email 4 subject",
-    "body": "Email 4 body content",
-    "waitDays": 4
-  },
-  {
-    "subject": "Email 5 subject",
-    "body": "Email 5 body content",
-    "waitDays": 3
-  },
-  {
-    "subject": "Email 6 subject",
-    "body": "Email 6 body content",
-    "waitDays": 4
+    "subject": "email 4 subject",
+    "body": "breakup body\\n\\n— ${senderName || 'Name'}",
+    "waitDays": 5
   }
 ]`;
 };
 
-/**
- * Default export for convenience
- */
 export default CADENCE_EMAIL_PROMPT;

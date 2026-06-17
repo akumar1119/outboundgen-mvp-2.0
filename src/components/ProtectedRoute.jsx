@@ -1,38 +1,28 @@
-// src/components/ProtectedRoute.jsx
 import React from 'react';
+import { Navigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext.jsx';
 
 /**
- * ProtectedRoute - Authentication Guard (BYPASS MODE)
- *
- * ⚠️ AUTHENTICATION CHECKS ARE DISABLED
- *
- * This component currently allows ALL access without requiring authentication.
- * The app will auto-authenticate users on load (see AuthContext.jsx)
- *
- * To enable real authentication:
- * 1. Remove auto-auth bypass from AuthContext.jsx
- * 2. Uncomment authentication checks below
- * 3. Ensure user is authenticated before rendering children
+ * ProtectedRoute — authentication guard.
+ * Redirects unauthenticated users to /login.
+ * Shows a loading state while session is being restored.
  */
 const ProtectedRoute = ({ children }) => {
-  // BYPASS: Always allow access without checking authentication
-  return <>{children}</>;
-
-  // NOTE: Real authentication check is disabled
-  // To enable, uncomment below:
-  /*
   const { isAuthenticated, loading } = useAuth();
 
   if (loading) {
-    return <div>Loading...</div>;
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-[#0a0a0a]">
+        <div className="text-gray-400 text-sm">Loading…</div>
+      </div>
+    );
   }
 
   if (!isAuthenticated) {
-    return <Navigate to="/login" />;
+    return <Navigate to="/login" replace />;
   }
 
   return <>{children}</>;
-  */
 };
 
 export default ProtectedRoute;
