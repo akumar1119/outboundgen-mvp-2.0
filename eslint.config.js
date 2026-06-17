@@ -4,6 +4,18 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
 import react from 'eslint-plugin-react'
 
+/**
+ * ESLint Configuration for Outboundgen MVP 2.0
+ *
+ * Context Boundary Enforcement:
+ * This config includes rules to enforce proper separation between:
+ * 1. AppContext - Business data (user, persona, research, content)
+ * 2. AppStateContext - UI state (navigation, loading, errors, temporary data)
+ * 3. UnifiedSettingsStore - Settings & validation (models, tone, preferences)
+ *
+ * See: src/docs/STATE_MANAGEMENT_GUIDE.md for detailed usage guidelines
+ */
+
 export default [
   { ignores: ['dist', 'build', 'node_modules', '.history', 'logs', '**/Outboundgen_Revamp/**'] },
   // Browser environment for React app
@@ -106,6 +118,20 @@ export default [
       'no-new-wrappers': 'error',
       'no-duplicate-imports': 'error',
       'no-useless-rename': 'error',
+
+      // Context boundary enforcement rules
+      'no-restricted-imports': ['error', {
+        patterns: [
+          {
+            group: ['**/AppContext'],
+            message: 'AppContext is for business data only (user, persona, research, content). For UI state (navigation, loading, errors), use AppStateContext. For settings/validation, use UnifiedSettingsStore.'
+          },
+          {
+            group: ['**/AppStateContext'],
+            message: 'AppStateContext is for UI state only (navigation, loading, errors, temporary data). For business data (user, persona, research), use AppContext. For settings/validation, use UnifiedSettingsStore.'
+          }
+        ]
+      }],
     },
   },
   // Test environment configuration

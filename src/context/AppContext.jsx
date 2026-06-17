@@ -1,3 +1,47 @@
+/**
+ * @fileoverview AppContext - Business Data Management
+ *
+ * @description
+ * This context manages domain-specific business data ONLY. It is responsible for:
+ *
+ * ✅ RESPONSIBILITIES:
+ * - User authentication & profile data
+ * - User persona (role, company, product, target audience, etc.)
+ * - Research criteria (goals, depth, data sources, geography, industry)
+ * - Generated content (email versions A/B, LinkedIn messages, cadence)
+ * - Custom research state
+ *
+ * ❌ NOT RESPONSIBLE FOR:
+ * - UI navigation state → Use AppStateContext
+ * - Loading states (isGenerating, loading) → Use AppStateContext
+ * - Error messages → Use AppStateContext
+ * - User settings (model selection, tone, preferences) → Use UnifiedSettingsStore
+ * - Validation logic → Use UnifiedSettingsStore
+ * - Temporary data (current research output, prospect data) → Use AppStateContext
+ *
+ * @architecture
+ * This context is part of a 3-tier state management system:
+ * 1. AppContext (this file) - Business domain data
+ * 2. AppStateContext - UI navigation & temporary state
+ * 3. UnifiedSettingsStore (Zustand) - User preferences & settings
+ *
+ * @usage
+ * ```javascript
+ * import { useAppContext } from './context/AppContext';
+ *
+ * function MyComponent() {
+ *   const { state, updateUserPersona, updateResearchCriteria } = useAppContext();
+ *   const { userPersona, researchCriteria, generatedContent } = state;
+ *
+ *   // Use business data
+ *   updateUserPersona('name', 'John Doe');
+ * }
+ * ```
+ *
+ * @see {@link ./AppStateContext} for UI state management
+ * @see {@link ../stores/UnifiedSettingsStore} for settings management
+ */
+
 // src/context/AppContext.jsx (SIMPLIFIED — State Management Consolidation Phase 1)
 //
 // REMOVED: models, features, validation, currentPage, isGenerating, currentSystem, isResearchLoading
@@ -270,12 +314,66 @@ export const AppProvider = ({ children }) => {
   );
 };
 
-// Custom hook for using context
+/**
+ * @customHook
+ * @description Hook to access AppContext (business data)
+ *
+ * @throws {Error} If used outside of AppProvider
+ *
+ * @example
+ * ```javascript
+ * const { state, updateUserPersona, updateResearchCriteria } = useAppContext();
+ * const { userPersona, researchCriteria, generatedContent } = state;
+ * ```
+ *
+ * @returns {Object} Context value containing state and actions
+ * @returns {Object} return.state - Business data state
+ * @returns {Object} return.state.user - User authentication data
+ * @returns {Object} return.state.userPersona - User persona profile
+ * @returns {Object} return.state.researchCriteria - Research criteria settings
+ * @returns {Object} return.state.generatedContent - Generated email/LinkedIn content
+ * @returns {Function} return.setUser - Set user authentication data
+ * @returns {Function} return.logout - Clear user authentication data
+ * @returns {Function} return.updateUserPersona - Update user persona field
+ * @returns {Function} return.resetUserPersona - Reset user persona to defaults
+ * @returns {Function} return.updateResearchCriteria - Update research criteria field
+ * @returns {Function} return.resetResearchCriteria - Reset research criteria to defaults
+ * @returns {Function} return.updateGeneratedContent - Update generated content for a version
+ * @returns {Function} return.setUseCustomResearch - Toggle custom research mode
+ * @returns {Function} return.setCustomResearch - Set custom research content
+ */
 export const useAppContext = () => {
   const context = useContext(AppContext);
   if (!context) {
     throw new Error('useAppContext must be used within an AppProvider');
   }
+
+  // Development-mode boundary validation
+  if (process.env.NODE_ENV === 'development') {
+    // Warn if this hook is being used for UI-specific concerns
+    const stack = new Error().stack;
+    if (stack) {
+      const uiKeywords = ['setCurrentPage', 'setGenerating', 'setError', 'setOutputData', 'setResearchData'];
+      const hasUiUsage = uiKeywords.some(keyword => stack.includes(keyword));
+
+      if (hasUiUsage) {
+        console.warn(
+          '⚠️ AppContext Usage Warning:\n' +
+          'You may be using AppContext for UI state management.\n' +
+          '\n' +
+          'AppContext is for BUSINESS DATA only:\n' +
+          '  ✅ User profile, research criteria, generated content\n' +
+          '  ❌ Page navigation, loading states, error messages\n' +
+          '\n' +
+          'For UI state, use: useAppState() from AppStateContext\n' +
+          'For settings/validation, use: useUnifiedSettingsStore()\n' +
+          '\n' +
+          'Stack trace: ' + stack.split('\n').slice(2, 4).join('\n')
+        );
+      }
+    }
+  }
+
   return context;
 };
 

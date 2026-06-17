@@ -19,6 +19,40 @@ import { normalizeAPIResponse } from '../utils/apiResponseFormatter.js';
  * Parse JSON email response
  * Enhanced with strict content validation and filtering
  */
+const stripReasoningWrappers = (raw) => {
+  if (typeof raw !== 'string') return raw;
+  let s = raw;
+  // Strip GLM-5 reasoning tags (and any whitespace around them)
+  s = s.replace(/<think>[\s\S]*?<\/think>/gi, '');
+  // Strip markdown code fences (```json ... ``` or ``` ... ```)
+  s = s.replace(/```(?:json)?\s*([\s\S]*?)```/gi, '$1');
+  return s.trim();
+};
+
+const extractJsonObject = (text) => {
+  if (typeof text !== 'string') return null;
+  // Try direct parse first (fast path)
+  try { return JSON.parse(text); } catch (e) { /* fall through */ }
+  // Find the LAST {...} block — greedy match for the outermost object.
+  // Handles responses with reasoning text before/after the JSON.
+  const start = text.lastIndexOf('{');
+  const end = text.indexOf('}', start);
+  if (start === -1 || end === -1) return null;
+  // Walk brace depth from `start` outward to find matching close.
+  let depth = 0;
+  for (let i = start; i < text.length; i++) {
+    if (text[i] === '{') depth++;
+    else if (text[i] === '}') {
+      depth--;
+      if (depth === 0) {
+        const candidate = text.slice(start, i + 1);
+        try { return JSON.parse(candidate); } catch (e) { /* keep scanning */ }
+      }
+    }
+  }
+  return null;
+};
+
 const parseEmailJson = (response) => {
   console.log('📧 parseEmailJson: Processing response type:', typeof response);
 
@@ -27,24 +61,18 @@ const parseEmailJson = (response) => {
     return { subject: '', body: '' };
   }
 
-  // If response is a string, try to parse it as JSON first, then as fallback
+  // If response is a string, strip reasoning wrappers then parse JSON
   if (typeof response === 'string') {
-    // First, try to parse as JSON
-    try {
-      const parsed = JSON.parse(response);
+    const cleaned = stripReasoningWrappers(response);
+    const parsed = extractJsonObject(cleaned);
+    if (parsed) {
       console.log('📧 parseEmailJson: Successfully parsed as JSON');
-
-      // Extract and validate content
       const subject = cleanAndValidateContent(parsed.subject || '', 'subject');
       const body = cleanAndValidateContent(parsed.emailBody || parsed.body || '', 'body');
-
       return { subject, body };
-    } catch (e) {
-      console.log('📧 parseEmailJson: JSON parsing failed, attempting fallback parsing');
-
-      // If JSON parsing fails, try to extract content using fallback parsing
-      return parseFallbackEmail(response);
     }
+    console.log('📧 parseEmailJson: JSON parsing failed, attempting fallback parsing');
+    return parseFallbackEmail(response);
   }
 
   // If response is already an object, extract and validate fields
@@ -211,18 +239,18 @@ const parseLinkedInJson = (response) => {
     return { subject: '', message: '' };
   }
 
-  // If response is a string, try to parse it as JSON
+  // If response is a string, strip reasoning wrappers then parse JSON
   if (typeof response === 'string') {
-    try {
-      const parsed = JSON.parse(response);
+    const cleaned = stripReasoningWrappers(response);
+    const parsed = extractJsonObject(cleaned);
+    if (parsed) {
       return {
         subject: parsed.subject || '',
         message: parsed.message || ''
       };
-    } catch (e) {
-      console.log('💼 parseLinkedInJson: Failed to parse JSON string, returning empty');
-      return { subject: '', message: '' };
     }
+    console.log('💼 parseLinkedInJson: Failed to parse JSON string, returning empty');
+    return { subject: '', message: '' };
   }
 
   // If response is already an object, extract fields
@@ -254,10 +282,11 @@ const parseCallScriptJson = (response) => {
     };
   }
 
-  // If response is a string, try to parse it as JSON
+  // If response is a string, strip reasoning wrappers then parse JSON
   if (typeof response === 'string') {
-    try {
-      const parsed = JSON.parse(response);
+    const cleaned = stripReasoningWrappers(response);
+    const parsed = extractJsonObject(cleaned);
+    if (parsed) {
       return {
         opening: parsed.opening || '',
         valueProp: parsed.valueProp || '',
@@ -265,16 +294,15 @@ const parseCallScriptJson = (response) => {
         objectionHandlers: Array.isArray(parsed.objectionHandlers) ? parsed.objectionHandlers : [],
         close: parsed.close || ''
       };
-    } catch (e) {
-      console.log('📞 parseCallScriptJson: Failed to parse JSON string, returning empty');
-      return {
-        opening: '',
-        valueProp: '',
-        questions: [],
-        objectionHandlers: [],
-        close: ''
-      };
     }
+    console.log('📞 parseCallScriptJson: Failed to parse JSON string, returning empty');
+    return {
+      opening: '',
+      valueProp: '',
+      questions: [],
+      objectionHandlers: [],
+      close: ''
+    };
   }
 
   // If response is already an object, extract fields
@@ -354,15 +382,28 @@ const parseCadenceJson = (response) => {
     return [];
   }
 
-  // If response is a string, try to parse it as JSON
+  // If response is a string, strip reasoning wrappers then parse JSON array
   if (typeof response === 'string') {
+    const cleaned = stripReasoningWrappers(response);
+    // Try direct parse first
     try {
-      const parsed = JSON.parse(response);
-      return Array.isArray(parsed) ? parsed : [];
-    } catch (e) {
-      console.log('📧 parseCadenceJson: Failed to parse JSON string, returning empty array');
-      return [];
+      const parsed = JSON.parse(cleaned);
+      if (Array.isArray(parsed)) return parsed;
+    } catch (e) { /* fall through */ }
+    // Fallback: extract first [...], then try first {...} inside
+    const arrStart = cleaned.indexOf('[');
+    const arrEnd = cleaned.lastIndexOf(']');
+    if (arrStart !== -1 && arrEnd !== -1 && arrEnd > arrStart) {
+      try {
+        const parsed = JSON.parse(cleaned.slice(arrStart, arrEnd + 1));
+        if (Array.isArray(parsed)) return parsed;
+      } catch (e) { /* fall through */ }
     }
+    // Last resort: try a single object wrapped as 1-element array
+    const obj = extractJsonObject(cleaned);
+    if (obj) return [obj];
+    console.log('📧 parseCadenceJson: Failed to parse JSON string, returning empty array');
+    return [];
   }
 
   // If response is already an array, return it
@@ -419,10 +460,10 @@ const parseApiResponse = (response) => {
     }
   }
 
-  // Return string responses as is
+  // Strip reasoning wrappers from string responses before returning
   if (typeof response === 'string') {
-    console.log('🔍 parseApiResponse: Found string response');
-    return response;
+    console.log('🔍 parseApiResponse: Found string response, stripping reasoning wrappers');
+    return stripReasoningWrappers(response);
   }
 
   console.log('🔍 parseApiResponse: Unexpected response format');

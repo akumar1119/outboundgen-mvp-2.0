@@ -1,3 +1,51 @@
+/**
+ * @fileoverview AppStateContext - UI State Management
+ *
+ * @description
+ * This context manages UI-specific state ONLY. It is responsible for:
+ *
+ * ✅ RESPONSIBILITIES:
+ * - Page navigation (currentPage)
+ * - Loading states (isGenerating, loading)
+ * - Error messages and error handling
+ * - Temporary data (current research output, prospect data)
+ * - Email/LinkedIn draft data during generation
+ * - Saved outputs (generated content history)
+ * - Cadence mode state
+ *
+ * ❌ NOT RESPONSIBLE FOR:
+ * - User profile/persona data → Use AppContext
+ * - Research criteria settings → Use AppContext
+ * - Generated content storage → Use AppContext
+ * - User settings (model selection, tone) → Use UnifiedSettingsStore
+ * - Validation logic → Use UnifiedSettingsStore
+ * - Persistent business data → Use AppContext
+ *
+ * @architecture
+ * This context is part of a 3-tier state management system:
+ * 1. AppContext - Business domain data
+ * 2. AppStateContext (this file) - UI navigation & temporary state
+ * 3. UnifiedSettingsStore (Zustand) - User preferences & settings
+ *
+ * @usage
+ * ```javascript
+ * import { useAppState } from './context/AppStateContext';
+ *
+ * function MyComponent() {
+ *   const { state, actions } = useAppState();
+ *   const { currentPage, isGenerating, error } = state;
+ *   const { setCurrentPage, setError, setGenerating } = actions;
+ *
+ *   // Use UI state
+ *   setCurrentPage('page2');
+ *   setGenerating(true);
+ * }
+ * ```
+ *
+ * @see {@link ./AppContext} for business data management
+ * @see {@link ../stores/UnifiedSettingsStore} for settings management
+ */
+
 // src/context/AppStateContext.jsx
 import React, { createContext, useContext, useReducer, useEffect } from 'react';
 
@@ -164,11 +212,69 @@ export const AppStateProvider = ({ children }) => {
   );
 };
 
-// Custom hook to use the context
+/**
+ * @customHook
+ * @description Hook to access AppStateContext (UI state management)
+ *
+ * @throws {Error} If used outside of AppStateProvider
+ *
+ * @example
+ * ```javascript
+ * const { state, actions } = useAppState();
+ * const { currentPage, isGenerating, error, researchData } = state;
+ * const { setCurrentPage, setError, setGenerating } = actions;
+ * ```
+ *
+ * @returns {Object} Context value containing state and actions
+ * @returns {Object} return.state - UI state
+ * @returns {string} return.state.currentPage - Current page identifier
+ * @returns {boolean} return.state.isGenerating - Whether content is being generated
+ * @returns {boolean} return.state.loading - General loading state
+ * @returns {Error|null} return.state.error - Current error message
+ * @returns {string} return.state.researchData - Current research output
+ * @returns {Object} return.state.prospectName - Current prospect data
+ * @returns {Array} return.state.savedOutputs - History of generated outputs
+ * @returns {Object} return.actions - UI state actions
+ * @returns {Function} return.actions.setCurrentPage - Navigate to different page
+ * @returns {Function} return.actions.setGenerating - Set generation loading state
+ * @returns {Function} return.actions.setError - Set error message
+ * @returns {Function} return.actions.clearError - Clear error message
+ * @returns {Function} return.actions.setResearchData - Set current research output
+ * @returns {Function} return.actions.setOutputData - Set current content output
+ * @returns {Function} return.actions.saveOutput - Save output to history
+ * @returns {Function} return.actions.deleteSavedOutput - Delete output from history
+ */
 export const useAppState = () => {
   const context = useContext(AppStateContext);
   if (!context) {
     throw new Error('useAppState must be used within an AppStateProvider');
   }
+
+  // Development-mode boundary validation
+  if (process.env.NODE_ENV === 'development') {
+    // Warn if this hook is being used for business data concerns
+    const stack = new Error().stack;
+    if (stack) {
+      const businessKeywords = ['userPersona', 'researchCriteria', 'generatedContent', 'updateUserPersona', 'updateResearchCriteria'];
+      const hasBusinessUsage = businessKeywords.some(keyword => stack.includes(keyword));
+
+      if (hasBusinessUsage) {
+        console.warn(
+          '⚠️ AppStateContext Usage Warning:\n' +
+          'You may be using AppStateContext for business data management.\n' +
+          '\n' +
+          'AppStateContext is for UI STATE only:\n' +
+          '  ✅ Page navigation, loading states, error messages, temporary data\n' +
+          '  ❌ User profile, research criteria, generated content\n' +
+          '\n' +
+          'For business data, use: useAppContext() from AppContext\n' +
+          'For settings/validation, use: useUnifiedSettingsStore()\n' +
+          '\n' +
+          'Stack trace: ' + stack.split('\n').slice(2, 4).join('\n')
+        );
+      }
+    }
+  }
+
   return context;
 };

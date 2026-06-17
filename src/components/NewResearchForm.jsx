@@ -1,5 +1,5 @@
 // src/components/NewResearchForm.jsx
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Building2, Target, Lightbulb, FileText, Save, RotateCw } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from './ui/card.jsx';
 import { Button } from './ui/button.jsx';
@@ -7,24 +7,54 @@ import { Badge } from './ui/badge.jsx';
 import { useAppContext } from '../context/AppContext.jsx';
 import BouncingDotsLoader from './BouncingDotsLoader.jsx';
 
+/**
+ * NewResearchForm Component
+ *
+ * @description
+ * This component demonstrates correct context usage pattern:
+ * - Uses AppContext for business data (researchCriteria)
+ * - Implements validation inline (simple checks)
+ * - Implements formatting inline (prepare data for API)
+ *
+ * NOTE: This component is currently not used in the main app but serves
+ * as an example of proper context boundaries and separation of concerns.
+ */
+
 const NewResearchForm = ({ onGenerate, isLoading }) => {
-  const { 
-    state: { 
-      researchCriteria, 
-      validation 
-    },
-    updateResearchCriteria, 
-    validateResearchCriteria, 
-    resetResearchCriteria,
-    formatForAPI 
+  const {
+    state: { researchCriteria },
+    updateResearchCriteria,
+    resetResearchCriteria
   } = useAppContext();
 
+  // Local validation state
   const [touched, setTouched] = useState({
-    businessContext: false,
-    researchPriority: false,
-    solutionRelevance: false,
-    additionalContext: false
+    researchGoals: false,
+    researchDepth: false,
+    dataSources: false,
+    geographicScope: false
   });
+
+  // Simple validation - check if at least one option is selected in each category
+  const validateResearchCriteria = () => {
+    const hasGoals = researchCriteria.researchGoals && researchCriteria.researchGoals.length > 0;
+    const hasDepth = researchCriteria.researchDepth && researchCriteria.researchDepth.length > 0;
+    const hasSources = researchCriteria.dataSources && researchCriteria.dataSources.length > 0;
+    const hasGeography = researchCriteria.geographicScope && researchCriteria.geographicScope.length > 0;
+
+    return hasGoals && hasDepth && hasSources && hasGeography;
+  };
+
+  // Format research criteria for API consumption
+  const formatForAPI = () => {
+    return {
+      criteria: researchCriteria,
+      formattedPrompt: `Research goals: ${researchCriteria.researchGoals?.join(', ')}. ` +
+                      `Research depth: ${researchCriteria.researchDepth?.join(', ')}. ` +
+                      `Data sources: ${researchCriteria.dataSources?.join(', ')}. ` +
+                      `Geographic scope: ${researchCriteria.geographicScope?.join(', ')}.`
+    };
+  };
 
   const handleFieldChange = (field, value) => {
     updateResearchCriteria(field, value);
@@ -42,10 +72,10 @@ const NewResearchForm = ({ onGenerate, isLoading }) => {
   const handleReset = () => {
     resetResearchCriteria();
     setTouched({
-      businessContext: false,
-      researchPriority: false,
-      solutionRelevance: false,
-      additionalContext: false
+      researchGoals: false,
+      researchDepth: false,
+      dataSources: false,
+      geographicScope: false
     });
   };
 

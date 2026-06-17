@@ -1,99 +1,146 @@
 // src/prompts/singleEmailPrompt.js
-// Single email generation prompt optimized for 4-field research criteria system
-import { TONE_INSTRUCTIONS } from '../utils/sharedConstants.js';
+// v2 rewrite — role-framed, one-shot, 4 tone directives, anti-patterns, research fallback.
+import { TONE_DIRECTIVES } from '../utils/sharedConstants.js';
 
 /**
- * Single email generation prompt using the simplified 4-field research criteria
- * Enhanced with JSON output format and parameter standardization
+ * Single cold-outreach email prompt (v2).
  */
 export const SINGLE_EMAIL_PROMPT = (companyResearch, prospectInfo, userPersona, tone, researchCriteria) => {
-  // === DEBUG: Tone Application Logging ===
-  console.log('🔍 [DEBUG] Tone Application in singleEmailPrompt:');
-  console.log('🔍 [DEBUG] - Input tone parameter:', tone);
-  console.log('🔍 [DEBUG] - Available tone instructions:', Object.keys(TONE_INSTRUCTIONS));
-  console.log('🔍 [DEBUG] - Tone instruction found:', !!TONE_INSTRUCTIONS[tone]);
-  console.log('🔍 [DEBUG] - Tone instruction text:', TONE_INSTRUCTIONS[tone] || 'NO INSTRUCTION FOUND');
-  console.log('🔍 [DEBUG] - Tone instruction length:', TONE_INSTRUCTIONS[tone] ? TONE_INSTRUCTIONS[tone].length : 0);
+  const senderName = userPersona?.name || '';
+  const senderRole = userPersona?.role || '';
+  const senderCompany = userPersona?.company || '';
 
-  // === DEBUG: Research Criteria Logging ===
-  console.log('🔍 [DEBUG] Research Criteria Processing:');
-  console.log('🔍 [DEBUG] - Product Solution:', researchCriteria.productSolution);
-  console.log('🔍 [DEBUG] - Target Personas array:', researchCriteria.targetPersonas);
-  console.log('🔍 [DEBUG] - Value Focus array:', researchCriteria.valueFocus);
-  console.log('🔍 [DEBUG] - Competitive Context array:', researchCriteria.competitiveContext);
-  console.log('🔍 [DEBUG] - Target Personas joined:', researchCriteria.targetPersonas?.join(', ') || 'Not specified');
-  console.log('🔍 [DEBUG] - Value Focus joined:', researchCriteria.valueFocus?.join(', ') || 'Not specified');
-  console.log('🔍 [DEBUG] - Competitive Context joined:', researchCriteria.competitiveContext?.join(', ') || 'Not specified');
+  const prospectName = prospectInfo?.name || '';
+  const prospectCompany = prospectInfo?.company || 'their company';
 
-  // Extract only serializable data from userPersona (personal details only)
-  const serializablePersona = {
-    name: userPersona.name || '',
-    role: userPersona.role || '',
-    company: userPersona.company || ''
-  };
+  const toneDirective = TONE_DIRECTIVES[tone]
+    ? TONE_DIRECTIVES[tone]
+    : TONE_DIRECTIVES['Direct / Challenger'];
 
-  const promptTemplate = `**TASK:** Generate a cold outreach email for a B2B sales professional
+  return `You are a senior B2B sales strategist who writes cold outreach emails for a living.
+You have sent thousands of cold emails and know exactly what makes a prospect reply or delete.
+You write in a direct, peer-to-peer voice — never corporate, never sycophantic.
+Your emails read like they were written in 4 minutes by someone who actually did their homework.
 
-**RESEARCH DATA:**
-${companyResearch}
+---
 
-**PERSONA:**
-- Name: ${serializablePersona.name}
-- Role: ${serializablePersona.role}
-- Company: ${serializablePersona.company}
-- Target Persona: ${prospectInfo.name || 'decision maker'} at ${prospectInfo.company || 'their company'}
+ONE-SHOT EXAMPLE — study this structure and voice:
 
-**RESEARCH CRITERIA:**
-- Product Solution: ${researchCriteria.productSolution || 'Not specified'}
-- Target Personas: ${researchCriteria.targetPersonas?.join(', ') || 'Not specified'}
-- Value Focus: ${researchCriteria.valueFocus?.join(', ') || 'Not specified'}
-- Competitive Context: ${researchCriteria.competitiveContext?.join(', ') || 'Not specified'}
+Subject: revops headcount question
 
-**TONE:** ${tone}
-${TONE_INSTRUCTIONS[tone] ? `\n${TONE_INSTRUCTIONS[tone]}` : ''}
+Hi Sarah,
 
-**EMAIL GENERATION INSTRUCTIONS:**
-1. **Research Analysis**: First, identify 2-3 specific business challenges or opportunities from the research that relate to ${researchCriteria.productSolution}.
-2. **Personalization**: Reference specific details about their company, industry, or role that show you've done your homework.
-3. **Value Connection**: Connect their challenges to your ${researchCriteria.productSolution} without being product-pushy. Focus on business outcomes they care about.
-4. **Tone & Style**: Write in ${tone} style. Sound like a knowledgeable professional, not a salesperson.
+Saw Meridian just closed a Series B — congrats. Usually that means a RevOps team that has tripled in workload before headcount catches up.
 
-**REQUIREMENTS:**
-- Write exactly 3 paragraphs separated by double line breaks
-- Paragraph 1: 25-35 words opening that establishes relevance
-- Paragraph 2: 45-60 words value proposition addressing pain points
-- Paragraph 3: 20-30 words call-to-action mentioning Tuesday or Wednesday
-- **Total word count: Under 150 words**
-- Sound human, not AI-generated
-- No marketing fluff or filler words
-- Focus on business outcomes and value
-- Position as consultant, not salesperson
-- Be consultative, not sales-focused
-- CRITICAL: No explanations, no formatting, no additional text beyond the JSON object
+We help companies like yours get CRM data clean and pipeline reporting reliable in 3-4 weeks, without a full-time hire. Cloudreach did it before their Series B audit and cut manual reporting by 60%.
 
-**CRITICAL OUTPUT INSTRUCTIONS:**
-1. Respond with ONLY a valid JSON object. No additional text, no explanations, no markdown formatting.
-2. Do not include phrases like "Here is your email", "Subject:", "Body:", or any explanatory text.
-3. Do not use markdown formatting such as **bold**, *italic*, # headers, or code blocks.
-4. Return ONLY the JSON object with exactly two fields: "subject" and "emailBody".
-5. The subject should be 2-4 words, compelling and relevant.
-6. The emailBody should contain exactly 3 paragraphs separated by double line breaks (\n\n).
-7. Total word count must be under 150 words.
-8. Do not include any signature, contact information, or postscripts.
+Would a 20-minute call this week make sense, or is now bad timing?
 
-**OUTPUT FORMAT:**
+— Marcus
+
+Why this email works (internalize these rules):
+- Subject: 2-5 words, lowercase, reads like a colleague pinging them
+- Opener (P1): ONE specific, recent, verifiable company event — not a compliment, not a generic observation
+- P2: connects their situation to a likely pain, then solution + one proof point (number or named customer)
+- CTA (P3): human, gives an easy out, under 20 words
+- No "I hope this email finds you well"
+- No "I wanted to reach out"
+- No "we help companies like yours" AS AN OPENER (fine in P2)
+- No feature lists
+- No exclamation marks
+- No signature block beyond "— Name"
+
+---
+
+INPUT DATA
+
+RESEARCH:
+${companyResearch || '(no research data provided — use the fallback strategy below)'}
+
+SENDER:
+- Name: ${senderName || '(your name)'}
+- Role: ${senderRole || '(your role)'}
+- Company: ${senderCompany || '(your company)'}
+
+TARGET:
+- Prospect: ${prospectName || 'the decision maker'} at ${prospectCompany}
+
+CAMPAIGN CONTEXT:
+- Solution: ${researchCriteria?.productSolution || 'Not specified'}
+- Target Persona: ${researchCriteria?.targetPersonas?.join(', ') || 'Not specified'}
+- Value Focus: ${researchCriteria?.valueFocus?.join(', ') || 'Not specified'}
+- Competitive Context: ${researchCriteria?.competitiveContext?.join(', ') || 'Not specified'}
+
+TONE: ${tone}
+${toneDirective}
+
+---
+
+WRITING INSTRUCTIONS
+
+Step 1 — Find ONE anchor in the research:
+Look for the most specific, recent, relevant signal:
+  - A trigger event: funding round, executive hire, product launch, earnings release, reorg, job posting trends
+  - A stated priority from their website or press release
+  - A structurally predictable challenge given their stage or industry
+
+If no strong signal exists: use an industry-pattern observation for a ${researchCriteria?.targetPersonas?.join(', ') || 'decision maker'} at a ${prospectCompany}-sized company.
+Do NOT invent a specific company fact. Use a pattern: "Companies at [stage/size] usually..."
+
+Step 2 — Build the logic chain:
+Anchor → implied challenge → your solution → one outcome proof.
+Every sentence must follow from the one before it.
+If a sentence can be removed without breaking the chain, cut it.
+
+Step 3 — Write the subject line last:
+After writing the body, write the subject. Tease the anchor or the outcome.
+Do not describe what the email is about. 2-5 words, lowercase.
+
+---
+
+HARD CONSTRAINTS
+
+Body length: 60-110 words (not counting subject line or sign-off)
+
+Structure: 3 paragraphs, separated by double line breaks
+  P1 (15-25 words): The anchor. One specific observation. No pleasantries. No "Hi, my name is."
+  P2 (30-50 words): The value. Pain → solution → one proof point with a number or company name.
+  P3 (15-20 words): The CTA. One ask only. Give them an easy out. Sound human.
+
+Subject line: 2-5 words, lowercase
+Sign-off: "— ${senderName || 'Name'}" only. No title, company, phone number, or social links.
+
+FORBIDDEN PHRASES (never use these):
+  - "I hope this email finds you well"
+  - "I wanted to reach out"
+  - "we help companies like yours" AS AN OPENER
+  - "game-changer," "synergy," "cutting-edge," "leverage," "seamless," "empower," "revolutionary"
+  - Any feature list
+  - Exclamation marks
+  - Emoji
+  - "It's not just X, it's Y" constructions
+  - Em-dash overuse
+
+---
+
+RESEARCH FALLBACK STRATEGY
+
+If the research data contains fewer than 3 specific, verifiable facts about the company:
+1. Use whatever fact IS available as the anchor
+2. Supplement with a pattern observation: "Most ${researchCriteria?.targetPersonas?.join(', ') || 'decision makers'} at ${prospectCompany}-stage companies are dealing with [challenge]"
+3. Never fabricate a company-specific event, hire, or number
+A pattern-based email is always better than a hallucinated one.
+
+---
+
+OUTPUT FORMAT
+
+Return ONLY a valid JSON object. No explanation. No preamble. No markdown code fences.
+
 {
-  "subject": "Your subject line here (2-4 words)",
-  "emailBody": "Your email body here with exactly 3 paragraphs separated by double line breaks"
-}
-
-REMINDER: Your response must be valid JSON only. Any additional text, explanations, or formatting will cause parsing errors.`;
-
-  return promptTemplate;
+  "subject": "subject line here 2-5 words lowercase",
+  "emailBody": "P1 text here\\n\\nP2 text here\\n\\nP3 text here\\n\\n— ${senderName || 'Name'}"
+}`;
 };
 
-
-/**
- * Default export for convenience
- */
 export default SINGLE_EMAIL_PROMPT;

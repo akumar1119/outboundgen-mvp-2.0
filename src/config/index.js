@@ -91,9 +91,8 @@ class ConfigManager {
       api: {
         // Use default endpoints for compatibility
         endpoints: DEFAULT_API_ENDPOINTS,
-        baseUrl: process.env.NODE_ENV === 'production'
-          ? process.env.FRONTEND_URL || 'https://localhost:5001'
-          : 'http://localhost:5001'
+        // Same-origin on Vercel; relative URLs work everywhere
+        baseUrl: ''
       },
       // Use default tone instructions
       tones: DEFAULT_TONE_INSTRUCTIONS
