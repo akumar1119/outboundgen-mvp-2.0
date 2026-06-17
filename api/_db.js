@@ -25,7 +25,10 @@ export const getDb = async () => {
     clientPromise = client.connect();
   }
   await clientPromise;
-  return client.db('outboundgen');
+  // Use the database name from the URI; fall back to 'outboundgen' if absent.
+  // client.options.dbName is populated by the driver when the URI contains /<dbname>
+  const dbName = client.options?.dbName || 'outboundgen';
+  return client.db(dbName);
 };
 
 export const getUsersCollection = async () => {
