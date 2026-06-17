@@ -1,15 +1,9 @@
 {
   "version": 2,
   "buildCommand": "npm run build",
-  "installCommand": "npm install --no-husky",
+  "installCommand": "npm install",
   "outputDirectory": "build",
   "framework": "create-react-app",
-  "buildEnv": {
-    "DISABLE_ESLINT_PLUGIN": "true",
-    "CI": "false",
-    "GENERATE_SOURCEMAP": "false",
-    "ESLINT_NO_DEV_ERRORS": "true"
-  },
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api/$1" },
     { "source": "/((?!api).*)", "destination": "/index.html" }
