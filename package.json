@@ -60,8 +60,7 @@
     "lint": "eslint . --report-unused-disable-directives --max-warnings 100",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
-    "format:check": "prettier --check .",
-    "prepare": "husky"
+    "format:check": "prettier --check ."
   },
   "eslintConfig": {
     "extends": [
